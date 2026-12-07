@@ -704,6 +704,9 @@ export const DEFAULT_ATTENDANCE_POINT_SETTINGS: ApiAttendancePointSettings = {
 // ─── Magazine ─────────────────────────────────────────────────────────────────
 
 export type ApiBlockKind = "text" | "image" | "video"
+export type ApiBlockAlign = "start" | "center" | "end"
+export type ApiBlockTextStyle = "body" | "heading" | "quote" | "caption"
+export type ApiMagazineTheme = "paper" | "emerald" | "midnight" | "gold"
 
 export interface ApiMagazineBlock {
   _id:          string
@@ -711,6 +714,11 @@ export interface ApiMagazineBlock {
   magazine:     string
   kind:         ApiBlockKind
   order:        number
+  // layout controls
+  align?:       ApiBlockAlign
+  fontSize?:    number
+  textStyle?:   ApiBlockTextStyle
+  width?:       number
   // text
   title?:       string | null
   content?:     string | null
@@ -725,10 +733,27 @@ export interface ApiMagazineBlock {
 }
 
 export interface ApiMagazinePage {
+  _id:          string
+  magazine:     string
+  order:        number
+  title?:       string | null
+  subtitle?:    string | null
+  theme?:       ApiMagazineTheme
+  isCover?:     boolean
+  blocks:       ApiMagazineBlock[]
+  likeCount?:   number
+  commentCount?: number
+  isLiked?:     boolean
+  createdAt:    string
+  updatedAt:    string
+}
+
+export interface ApiMagazineComment {
   _id:      string
   magazine: string
-  order:    number
-  blocks:   ApiMagazineBlock[]
+  page:     string
+  author:   Pick<ApiUser, "_id" | "id" | "name" | "avatarUrl" | "role">
+  content:  string
   createdAt: string
   updatedAt: string
 }

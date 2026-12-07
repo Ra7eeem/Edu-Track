@@ -4,6 +4,8 @@ import { MagazinePage }    from "../../models/MagazinePage";
 import { MagazineBlock }   from "../../models/MagazineBlock";
 import { MagazineEditor }  from "../../models/MagazineEditor";
 import { MagazineMessage } from "../../models/MagazineMessage";
+import { MagazineLike }    from "../../models/MagazineLike";
+import { MagazineComment } from "../../models/MagazineComment";
 import { Group }           from "../../models/Group";
 import { GroupTeacher }    from "../../models/GroupTeacher";
 import { GroupMembership } from "../../models/GroupMembership";
@@ -14,10 +16,12 @@ import {
   SetEditorsDto,
   PublishDto,
   ReorderPagesDto,
+  UpdateMagazinePageDto,
   CreateTextBlockDto,
   CreateVideoBlockDto,
   UpdateTextBlockDto,
   UpdateVideoBlockDto,
+  CreatePageCommentDto,
 } from "./magazine.schemas";
 
 // ─────────────────────────────────────────
@@ -123,9 +127,32 @@ export async function getMagazine(groupId: string, userId: string, role: Role) {
     blocksByPage.get(pid)!.push(b);
   }
 
+  // Social counters for the reader. Aggregations keep this O(1) in page count.
+  const pageIds = pages.map((p) => p._id);
+  const [likeGroups, commentGroups, myLikes] = await Promise.all([
+    MagazineLike.aggregate<{ _id: mongoose.Types.ObjectId; count: number }>([
+      { $match: { page: { $in: pageIds } } },
+      { $group: { _id: "$page", count: { $sum: 1 } } },
+    ]),
+    MagazineComment.aggregate<{ _id: mongoose.Types.ObjectId; count: number }>([
+      { $match: { page: { $in: pageIds } } },
+      { $group: { _id: "$page", count: { $sum: 1 } } },
+    ]),
+    MagazineLike.find({ page: { $in: pageIds }, user: userId })
+      .select("page")
+      .lean(),
+  ]);
+
+  const likeCounts    = new Map(likeGroups.map((g) => [String(g._id), g.count]));
+  const commentCounts = new Map(commentGroups.map((g) => [String(g._id), g.count]));
+  const likedPages    = new Set(myLikes.map((l) => String(l.page)));
+
   const pagesWithBlocks = pages.map((p) => ({
     ...p,
     blocks: blocksByPage.get(String(p._id)) ?? [],
+    likeCount:    likeCounts.get(String(p._id))    ?? 0,
+    commentCount: commentCounts.get(String(p._id)) ?? 0,
+    isLiked:      likedPages.has(String(p._id)),
   }));
 
   // Load editors list (for editor view)
@@ -221,6 +248,35 @@ export async function addPage(groupId: string, userId: string, role: Role) {
 }
 
 // ─────────────────────────────────────────
+// 4b. Update page layout / theme
+// ─────────────────────────────────────────
+
+export async function updatePage(
+  groupId: string,
+  pageId:  string,
+  userId:  string,
+  role:    Role,
+  dto:     UpdateMagazinePageDto
+) {
+  const { magazine, isEditor } = await resolveMagazineAccess(groupId, userId, role);
+  assertEditor(isEditor);
+
+  const page = await MagazinePage.findOne({
+    _id:      pageId,
+    magazine: magazine!._id,
+  });
+  if (!page) throw ApiError.notFound("الصفحة غير موجودة");
+
+  if (dto.title    !== undefined) page.title    = dto.title;
+  if (dto.subtitle !== undefined) page.subtitle = dto.subtitle;
+  if (dto.theme    !== undefined) page.theme    = dto.theme;
+  if (dto.isCover  !== undefined) page.isCover  = dto.isCover;
+
+  await page.save();
+  return page;
+}
+
+// ─────────────────────────────────────────
 // 5. Delete page (cascades blocks + S3 objects)
 // ─────────────────────────────────────────
 
@@ -238,18 +294,24 @@ export async function deletePage(
   const page = await MagazinePage.findOne({ _id: pageId, magazine: magazine!._id });
   if (!page) throw ApiError.notFound("الصفحة غير موجودة");
 
-  // Delete S3 objects for all media blocks on this page
+  // Delete S3 objects for all media blocks on this page before removing the
+  // database records. If storage deletion fails, keep the page so the action
+  // can be retried instead of silently orphaning files in the bucket.
   const mediaBlocks = await MagazineBlock.find({
-    page:    pageId,
+    page:       pageId,
     storageKey: { $ne: null },
   }).lean();
   await Promise.all(
     mediaBlocks
       .filter((b) => b.storageKey)
-      .map((b) => deleteMagazineMedia(b.storageKey!).catch(() => null))
+      .map((b) => deleteMagazineMedia(b.storageKey!))
   );
 
-  await MagazineBlock.deleteMany({ page: pageId });
+  await Promise.all([
+    MagazineBlock.deleteMany({ page: pageId }),
+    MagazineLike.deleteMany({ page: pageId }),
+    MagazineComment.deleteMany({ page: pageId }),
+  ]);
   await page.deleteOne();
 
   // Re-sequence remaining pages
@@ -313,12 +375,15 @@ export async function addTextBlock(
   const nextOrder = (last?.order ?? 0) + 1;
 
   return MagazineBlock.create({
-    page:     pageId,
-    magazine: magazine!._id,
-    kind:     "text",
-    order:    nextOrder,
-    title:    dto.title ?? null,
-    content:  dto.content,
+    page:      pageId,
+    magazine:  magazine!._id,
+    kind:      "text",
+    order:     nextOrder,
+    title:     dto.title ?? null,
+    content:   dto.content,
+    align:     dto.align     ?? "start",
+    fontSize:  dto.fontSize  ?? 16,
+    textStyle: dto.textStyle ?? "body",
   });
 }
 
@@ -484,8 +549,11 @@ export async function updateTextBlock(
   });
   if (!block) throw ApiError.notFound("البلوك غير موجود");
 
-  if (dto.title   !== undefined) block.title   = dto.title;
-  if (dto.content !== undefined) block.content = dto.content;
+  if (dto.title     !== undefined) block.title     = dto.title;
+  if (dto.content   !== undefined) block.content   = dto.content;
+  if (dto.align     !== undefined) block.align     = dto.align;
+  if (dto.fontSize  !== undefined) block.fontSize  = dto.fontSize;
+  if (dto.textStyle !== undefined) block.textStyle = dto.textStyle;
   await block.save();
   return block;
 }
@@ -512,6 +580,8 @@ export async function updateMediaBlockMeta(
 
   if ("alt"        in dto && dto.alt        !== undefined) block.alt        = dto.alt;
   if ("youtubeUrl" in dto && dto.youtubeUrl !== undefined) block.youtubeUrl = dto.youtubeUrl;
+  if ("align"      in dto && dto.align      !== undefined) block.align      = dto.align;
+  if ("width"      in dto && dto.width      !== undefined) block.width      = dto.width;
   await block.save();
   return block;
 }
@@ -535,8 +605,10 @@ export async function deleteBlock(
   });
   if (!block) throw ApiError.notFound("البلوك غير موجود");
 
+  // Keep the block when storage deletion fails so no orphaned S3 object is left
+  // behind; the editor can safely retry the delete.
   if (block.storageKey) {
-    await deleteMagazineMedia(block.storageKey).catch(() => null);
+    await deleteMagazineMedia(block.storageKey);
   }
 
   const pageId = String(block.page);
@@ -552,6 +624,135 @@ export async function deleteBlock(
     )
   );
 
+  return { success: true };
+}
+
+// ─────────────────────────────────────────
+// 13b. Social: likes + comments on pages
+// ─────────────────────────────────────────
+
+/**
+ * Load a page for an ordinary member. Students who are not editors may only
+ * see/interact with a published magazine, matching `getMagazine`.
+ */
+async function resolvePageForMember(
+  groupId: string,
+  pageId:  string,
+  userId:  string,
+  role:    Role
+) {
+  const access = await resolveMagazineAccess(groupId, userId, role);
+  if (!access.isEditor && !access.magazine.isPublished) {
+    throw ApiError.notFound("المجلة غير موجودة");
+  }
+  if (!mongoose.Types.ObjectId.isValid(pageId)) {
+    throw ApiError.badRequest("معرّف غير صالح");
+  }
+
+  const page = await MagazinePage.findOne({
+    _id:      pageId,
+    magazine: access.magazine._id,
+  });
+  if (!page) throw ApiError.notFound("الصفحة غير موجودة");
+
+  return { ...access, page };
+}
+
+/** Toggle the current user's like on a magazine page. */
+export async function togglePageLike(
+  groupId: string,
+  pageId:  string,
+  userId:  string,
+  role:    Role
+) {
+  const { page } = await resolvePageForMember(groupId, pageId, userId, role);
+
+  const existing = await MagazineLike.findOne({
+    page: page._id,
+    user: userId,
+  });
+
+  if (existing) {
+    await existing.deleteOne();
+  } else {
+    try {
+      await MagazineLike.create({ magazine: page.magazine, page: page._id, user: userId });
+    } catch (err: unknown) {
+      // Another tab/request created the same like concurrently — treat as liked.
+      if ((err as { code?: number }).code !== 11000) throw err;
+    }
+  }
+
+  const likeCount = await MagazineLike.countDocuments({ page: page._id });
+  return { liked: !existing, likeCount };
+}
+
+/** List comments on a page, oldest first. */
+export async function getPageComments(
+  groupId: string,
+  pageId:  string,
+  userId:  string,
+  role:    Role
+) {
+  const { page } = await resolvePageForMember(groupId, pageId, userId, role);
+
+  return MagazineComment.find({ page: page._id })
+    .populate("author", "name avatarUrl role")
+    .sort({ createdAt: 1 })
+    .limit(200)
+    .lean();
+}
+
+/** Add a comment to a page. */
+export async function addPageComment(
+  groupId: string,
+  pageId:  string,
+  userId:  string,
+  role:    Role,
+  dto:     CreatePageCommentDto
+) {
+  const { page } = await resolvePageForMember(groupId, pageId, userId, role);
+
+  const comment = await MagazineComment.create({
+    magazine: page.magazine,
+    page:     page._id,
+    author:   userId,
+    content:  dto.content,
+  });
+
+  return MagazineComment.findById(comment._id)
+    .populate("author", "name avatarUrl role")
+    .lean();
+}
+
+/** Delete a comment. Allowed for its author, magazine editors and the teacher. */
+export async function deletePageComment(
+  groupId:   string,
+  pageId:    string,
+  commentId: string,
+  userId:    string,
+  role:      Role
+) {
+  const { page, isEditor, isTeacher } = await resolvePageForMember(
+    groupId, pageId, userId, role
+  );
+
+  if (!mongoose.Types.ObjectId.isValid(commentId)) {
+    throw ApiError.badRequest("معرّف غير صالح");
+  }
+
+  const comment = await MagazineComment.findOne({
+    _id:  commentId,
+    page: page._id,
+  });
+  if (!comment) throw ApiError.notFound("التعليق غير موجود");
+
+  const isAuthor = String(comment.author) === userId;
+  if (!isAuthor && !isEditor && !isTeacher) {
+    throw ApiError.forbidden("لا يمكنك حذف هذا التعليق");
+  }
+
+  await comment.deleteOne();
   return { success: true };
 }
 

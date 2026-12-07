@@ -43,6 +43,19 @@ export type { IArchivedScore } from "./ArchivedScore";
 export { PushSubscription } from "./PushSubscription";
 export type { IPushSubscription } from "./PushSubscription";
 
+export { Magazine } from "./Magazine";
+export { MagazinePage } from "./MagazinePage";
+export { MagazineBlock } from "./MagazineBlock";
+export { MagazineEditor } from "./MagazineEditor";
+export { MagazineMessage } from "./MagazineMessage";
+export { MagazineLike } from "./MagazineLike";
+export { MagazineComment } from "./MagazineComment";
+export type { IMagazine } from "./Magazine";
+export type { IMagazinePage, MagazinePageTheme } from "./MagazinePage";
+export type { IMagazineBlock, BlockAlign, BlockTextStyle } from "./MagazineBlock";
+export type { IMagazineLike } from "./MagazineLike";
+export type { IMagazineComment } from "./MagazineComment";
+
 export { Course } from "./Course";
 export type { ICourse } from "./Course";
 export { Lesson } from "./Lesson";

@@ -5,19 +5,22 @@ import Image from "next/image"
 import {
   Plus, Trash2, ChevronUp, ChevronDown, Eye, EyeOff,
   FileText, ImageIcon, Video, Users, CheckCircle2,
-  BookOpen, X, GripVertical, Loader2,
+  BookOpen, GripVertical, Loader2, Settings2, Palette,
+  AlignStartVertical, AlignCenterVertical, AlignEndVertical,
+  Type, Sparkles,
 } from "lucide-react"
 import { Button }   from "@/shared/components/ui/button"
 import { Input }    from "@/shared/components/ui/input"
-import { Label }    from "@/shared/components/ui/label"
 import { cn }       from "@/shared/lib/tailwind-cn"
 import type {
   ApiMagazineData, ApiMagazinePage, ApiMagazineBlock, ApiUser,
+  ApiBlockAlign, ApiBlockTextStyle, ApiMagazineTheme,
 } from "@/shared/types/api"
 import {
   setMagazinePublishedAction,
   setMagazineEditorsAction,
   addMagazinePageAction,
+  updateMagazinePageAction,
   deleteMagazinePageAction,
   reorderMagazinePagesAction,
   addTextBlockAction,
@@ -26,6 +29,7 @@ import {
   deleteBlockAction,
   reorderBlocksAction,
   updateTextBlockAction,
+  updateMediaBlockAction,
   addVideoFileBlockAction,
 } from "@/features/teacher/actions/magazine.action"
 
@@ -39,6 +43,40 @@ interface Props {
   groupStudents:  Pick<ApiUser, "_id" | "id" | "name" | "avatarUrl">[]
   isTeacher:      boolean
   onRefresh:      () => Promise<void>
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Layout option metadata
+// ─────────────────────────────────────────────────────────────────────────────
+
+const THEME_OPTIONS: { value: ApiMagazineTheme; label: string; dot: string }[] = [
+  { value: "paper",    label: "ورق",      dot: "bg-[#F4ECD8] border-[#C9B583]" },
+  { value: "emerald",  label: "زمردي",    dot: "bg-[#0E3A2B] border-emerald-900" },
+  { value: "midnight", label: "ليلي",     dot: "bg-[#0F172A] border-slate-700" },
+  { value: "gold",     label: "ذهبي",     dot: "bg-[#F3E3B5] border-[#C9A24B]" },
+]
+
+const TEXT_STYLE_OPTIONS: { value: ApiBlockTextStyle; label: string }[] = [
+  { value: "body",    label: "نص عادي" },
+  { value: "heading", label: "عنوان" },
+  { value: "quote",   label: "اقتباس" },
+  { value: "caption", label: "تعليق صغير" },
+]
+
+const ALIGN_OPTIONS: { value: ApiBlockAlign; label: string; icon: React.ElementType }[] = [
+  { value: "start",  label: "بداية", icon: AlignStartVertical },
+  { value: "center", label: "وسط",   icon: AlignCenterVertical },
+  { value: "end",    label: "نهاية", icon: AlignEndVertical },
+]
+
+const FONT_SIZES = [14, 16, 18, 20, 24, 28, 32, 40, 48]
+const WIDTHS = [25, 33, 50, 66, 75, 100]
+
+const PAGE_THEME_CLASS: Record<ApiMagazineTheme, string> = {
+  paper:    "border-[#D6C698] bg-[#FBF6E8] text-[#1B221E]",
+  emerald:  "border-emerald-900 bg-[#0E3A2B] text-[#F4ECD8]",
+  midnight: "border-slate-700 bg-[#0F172A] text-[#E2E8F0]",
+  gold:     "border-[#C9A24B] bg-[#F3E3B5] text-[#3A2A0A]",
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -58,61 +96,169 @@ function toYoutubeEmbed(url: string): string {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// Small shared controls
+// ─────────────────────────────────────────────────────────────────────────────
+
+function AlignPicker({
+  value,
+  onChange,
+}: {
+  value: ApiBlockAlign
+  onChange: (value: ApiBlockAlign) => void
+}) {
+  return (
+    <div className="flex gap-1" role="group" aria-label="محاذاة المحتوى">
+      {ALIGN_OPTIONS.map(option => (
+        <button
+          key={option.value}
+          type="button"
+          onClick={() => onChange(option.value)}
+          aria-pressed={value === option.value}
+          title={option.label}
+          className={cn(
+            "grid size-7 place-items-center rounded-md border transition-colors",
+            value === option.value
+              ? "border-primary/50 bg-primary/10 text-primary"
+              : "border-border/60 bg-card text-muted-foreground hover:bg-muted"
+          )}
+        >
+          <option.icon className="size-3.5" />
+        </button>
+      ))}
+    </div>
+  )
+}
+
+function StyleChip({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean
+  onClick: () => void
+  children: React.ReactNode
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={active}
+      className={cn(
+        "rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors",
+        active
+          ? "border-primary/50 bg-primary/10 text-primary"
+          : "border-border/60 bg-card text-muted-foreground hover:bg-muted"
+      )}
+    >
+      {children}
+    </button>
+  )
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // Block renderer (read mode inside editor)
 // ─────────────────────────────────────────────────────────────────────────────
 
 function BlockPreview({ block }: { block: ApiMagazineBlock }) {
+  const alignClass =
+    block.align === "center" ? "text-center"
+    : block.align === "end"  ? "text-end"
+    : "text-start"
+
+  const justifyClass =
+    block.align === "center" ? "justify-center"
+    : block.align === "end"  ? "justify-end"
+    : "justify-start"
+
   if (block.kind === "text") {
+    const fontSize = block.fontSize ?? 16
+    const style = { fontSize: `${fontSize}px` }
+
     return (
-      <div className="space-y-1">
-        {block.title && <p className="text-sm font-bold">{block.title}</p>}
-        <p className="text-sm text-muted-foreground whitespace-pre-wrap leading-relaxed">
-          {block.content}
-        </p>
-      </div>
-    )
-  }
-  if (block.kind === "image" && block.publicUrl) {
-    return (
-      <div className="relative w-full overflow-hidden rounded-xl">
-        <Image
-          src={block.publicUrl}
-          alt={block.alt ?? "صورة"}
-          width={600}
-          height={400}
-          className="w-full h-auto object-cover rounded-xl max-h-64"
-        />
-        {block.alt && (
-          <p className="mt-1 text-xs text-center text-muted-foreground">{block.alt}</p>
+      <div className={cn("space-y-2", alignClass)}>
+        {block.title && (
+          <p className="font-display text-lg font-bold leading-snug">
+            {block.title}
+          </p>
+        )}
+        {block.textStyle === "heading" ? (
+          <p className="font-display font-bold leading-snug" style={style}>
+            {block.content}
+          </p>
+        ) : block.textStyle === "quote" ? (
+          <blockquote
+            className="border-s-4 border-current/30 ps-4 italic leading-relaxed"
+            style={style}
+          >
+            {block.content}
+          </blockquote>
+        ) : block.textStyle === "caption" ? (
+          <p className="opacity-70 leading-relaxed" style={style}>
+            {block.content}
+          </p>
+        ) : (
+          <p className="whitespace-pre-wrap leading-relaxed" style={style}>
+            {block.content}
+          </p>
         )}
       </div>
     )
   }
-  if (block.kind === "video") {
-    if (block.youtubeUrl) {
-      return (
-        <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-black">
-          <iframe
-            src={toYoutubeEmbed(block.youtubeUrl)}
-            className="absolute inset-0 h-full w-full"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-            allowFullScreen
-            title={block.alt ?? "فيديو"}
+
+  if (block.kind === "image" && block.publicUrl) {
+    return (
+      <figure className={cn("flex flex-col gap-1.5", block.align === "center" ? "items-center" : block.align === "end" ? "items-end" : "items-start")}>
+        <div
+          className="relative w-full overflow-hidden rounded-xl shadow-sm"
+          style={{ maxWidth: `${block.width ?? 100}%` }}
+        >
+          <Image
+            src={block.publicUrl}
+            alt={block.alt ?? "صورة"}
+            width={900}
+            height={600}
+            className="h-auto w-full object-cover"
           />
         </div>
-      )
-    }
-    if (block.publicUrl) {
-      return (
-        <video
-          src={block.publicUrl}
-          controls
-          className="w-full rounded-xl max-h-64 bg-black"
-          aria-label={block.alt ?? "فيديو"}
-        />
-      )
-    }
+        {block.alt && (
+          <figcaption className="text-center text-xs text-muted-foreground">
+            {block.alt}
+          </figcaption>
+        )}
+      </figure>
+    )
   }
+
+  if (block.kind === "video") {
+    return (
+      <div className={cn("flex", justifyClass)}>
+        <div
+          className="w-full overflow-hidden rounded-xl bg-black shadow-sm"
+          style={{ maxWidth: `${block.width ?? 100}%` }}
+        >
+          {block.youtubeUrl ? (
+            <div className="relative aspect-video w-full">
+              <iframe
+                src={toYoutubeEmbed(block.youtubeUrl)}
+                className="absolute inset-0 h-full w-full"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+                title={block.alt ?? "فيديو"}
+              />
+            </div>
+          ) : block.publicUrl ? (
+            <video
+              src={block.publicUrl}
+              controls
+              className="w-full bg-black"
+              aria-label={block.alt ?? "فيديو"}
+            />
+          ) : null}
+        </div>
+      </div>
+    )
+  }
+
   return null
 }
 
@@ -136,16 +282,26 @@ function AddBlockPanel({
   const [content, setContent] = useState("")
   const [alt, setAlt]         = useState("")
   const [ytUrl, setYtUrl]     = useState("")
+  const [fontSize, setFontSize] = useState(16)
+  const [align, setAlign]       = useState<ApiBlockAlign>("start")
+  const [textStyle, setTextStyle] = useState<ApiBlockTextStyle>("body")
   const fileRef               = useRef<HTMLInputElement>(null)
 
   const reset = () => {
     setMode("pick"); setErr(""); setTitle(""); setContent(""); setAlt(""); setYtUrl("")
+    setFontSize(16); setAlign("start"); setTextStyle("body")
   }
 
   const submitText = () => {
     if (!content.trim()) return setErr("المحتوى مطلوب")
     start(async () => {
-      const r = await addTextBlockAction(groupId, pageId, { title: title || undefined, content })
+      const r = await addTextBlockAction(groupId, pageId, {
+        title: title || undefined,
+        content,
+        align,
+        fontSize,
+        textStyle,
+      })
       if (r.error) setErr(r.error)
       else { reset(); await onDone() }
     })
@@ -191,34 +347,22 @@ function AddBlockPanel({
     <div className="rounded-xl border border-dashed border-border/70 bg-muted/20 p-4 space-y-3">
       {mode === "pick" && (
         <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => setMode("text")}
-            className="flex items-center gap-2 rounded-lg border border-border/60 bg-card px-3 py-2 text-xs font-medium hover:bg-muted transition-colors"
-          >
-            <FileText className="size-3.5 text-primary" /> نص
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode("image")}
-            className="flex items-center gap-2 rounded-lg border border-border/60 bg-card px-3 py-2 text-xs font-medium hover:bg-muted transition-colors"
-          >
-            <ImageIcon className="size-3.5 text-emerald-500" /> صورة
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode("youtube")}
-            className="flex items-center gap-2 rounded-lg border border-border/60 bg-card px-3 py-2 text-xs font-medium hover:bg-muted transition-colors"
-          >
-            <Video className="size-3.5 text-rose-500" /> يوتيوب
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode("video")}
-            className="flex items-center gap-2 rounded-lg border border-border/60 bg-card px-3 py-2 text-xs font-medium hover:bg-muted transition-colors"
-          >
-            <Video className="size-3.5 text-amber-500" /> فيديو ملف
-          </button>
+          {[
+            { id: "text" as const,    label: "نص",        icon: FileText,  color: "text-primary" },
+            { id: "image" as const,   label: "صورة",      icon: ImageIcon, color: "text-emerald-600" },
+            { id: "youtube" as const, label: "يوتيوب",    icon: Video,     color: "text-rose-600" },
+            { id: "video" as const,   label: "فيديو ملف", icon: Video,     color: "text-amber-600" },
+          ].map(option => (
+            <button
+              key={option.id}
+              type="button"
+              onClick={() => setMode(option.id)}
+              className="flex items-center gap-2 rounded-lg border border-border/60 bg-card px-3 py-2 text-xs font-medium transition-colors hover:bg-muted"
+            >
+              <option.icon className={cn("size-3.5", option.color)} />
+              {option.label}
+            </button>
+          ))}
         </div>
       )}
 
@@ -239,8 +383,31 @@ function AddBlockPanel({
                 value={content}
                 onChange={e => setContent(e.target.value)}
                 rows={4}
-                className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring resize-none"
+                className="w-full resize-none rounded-lg border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
               />
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  value={textStyle}
+                  onChange={e => setTextStyle(e.target.value as ApiBlockTextStyle)}
+                  aria-label="نمط النص"
+                  className="h-7 rounded-md border border-border/60 bg-card px-2 text-[11px]"
+                >
+                  {TEXT_STYLE_OPTIONS.map(option => (
+                    <option key={option.value} value={option.value}>{option.label}</option>
+                  ))}
+                </select>
+                <select
+                  value={fontSize}
+                  onChange={e => setFontSize(Number(e.target.value))}
+                  aria-label="حجم الخط"
+                  className="h-7 rounded-md border border-border/60 bg-card px-2 text-[11px]"
+                >
+                  {FONT_SIZES.map(size => (
+                    <option key={size} value={size}>{size}px</option>
+                  ))}
+                </select>
+                <AlignPicker value={align} onChange={setAlign} />
+              </div>
             </>
           )}
 
@@ -326,8 +493,14 @@ function BlockRow({
 }) {
   const [pending, start] = useTransition()
   const [editing, setEditing] = useState(false)
+  const [err, setErr] = useState("")
   const [editTitle, setEditTitle] = useState(block.title ?? "")
   const [editContent, setEditContent] = useState(block.content ?? "")
+  const [editAlign, setEditAlign] = useState<ApiBlockAlign>(block.align ?? "start")
+  const [editFontSize, setEditFontSize] = useState(block.fontSize ?? 16)
+  const [editTextStyle, setEditTextStyle] = useState<ApiBlockTextStyle>(block.textStyle ?? "body")
+  const [editAlt, setEditAlt] = useState(block.alt ?? "")
+  const [editWidth, setEditWidth] = useState(block.width ?? 100)
 
   const index = blocks.findIndex(b => b._id === block._id)
 
@@ -349,40 +522,72 @@ function BlockRow({
     if (!confirm("حذف هذا البلوك؟")) return
     start(async () => { await deleteBlockAction(groupId, block._id); await onRefresh() })
   }
+
+  const startEditing = () => {
+    setErr("")
+    setEditTitle(block.title ?? "")
+    setEditContent(block.content ?? "")
+    setEditAlign(block.align ?? "start")
+    setEditFontSize(block.fontSize ?? 16)
+    setEditTextStyle(block.textStyle ?? "body")
+    setEditAlt(block.alt ?? "")
+    setEditWidth(block.width ?? 100)
+    setEditing(true)
+  }
+
   const saveEdit = () => {
+    setErr("")
     start(async () => {
-      await updateTextBlockAction(groupId, block._id, { title: editTitle || null, content: editContent })
+      const result = block.kind === "text"
+        ? await updateTextBlockAction(groupId, block._id, {
+            title: editTitle || null,
+            content: editContent,
+            align: editAlign,
+            fontSize: editFontSize,
+            textStyle: editTextStyle,
+          })
+        : await updateMediaBlockAction(groupId, block._id, {
+            alt: editAlt || null,
+            align: editAlign,
+            width: editWidth,
+          })
+
+      if (result.error) {
+        setErr(result.error)
+        return
+      }
       setEditing(false)
       await onRefresh()
     })
   }
 
   const kindIcon = block.kind === "text" ? <FileText className="size-3.5 text-primary" />
-                 : block.kind === "image" ? <ImageIcon className="size-3.5 text-emerald-500" />
-                 : <Video className="size-3.5 text-rose-500" />
+                 : block.kind === "image" ? <ImageIcon className="size-3.5 text-emerald-600" />
+                 : <Video className="size-3.5 text-rose-600" />
+
+  const kindLabel = block.kind === "text" ? "نص" : block.kind === "image" ? "صورة" : "فيديو"
 
   return (
-    <div className="rounded-xl border border-border/50 bg-card shadow-sm overflow-hidden">
+    <div className="overflow-hidden rounded-xl border border-border/50 bg-card shadow-sm">
       {/* Header */}
       <div className="flex items-center gap-2 border-b border-border/40 bg-muted/30 px-3 py-1.5">
-        <GripVertical className="size-3.5 text-muted-foreground/50 cursor-grab" />
+        <GripVertical className="size-3.5 text-muted-foreground/50" />
         {kindIcon}
-        <span className="text-xs text-muted-foreground capitalize">{block.kind}</span>
+        <span className="text-xs text-muted-foreground">{kindLabel}</span>
         <span className="ms-auto flex items-center gap-1">
-          {block.kind === "text" && (
-            <button
-              type="button"
-              onClick={() => setEditing(!editing)}
-              className="rounded p-1 text-xs text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-            >
-              {editing ? "إلغاء" : "تعديل"}
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={editing ? () => setEditing(false) : startEditing}
+            className="rounded px-1.5 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          >
+            {editing ? "إلغاء" : "تنسيق"}
+          </button>
           <button
             type="button"
             onClick={moveUp}
             disabled={pending || index === 0}
-            className="rounded p-1 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors disabled:opacity-30"
+            aria-label="تحريك لأعلى"
+            className="rounded p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-30"
           >
             <ChevronUp className="size-3.5" />
           </button>
@@ -390,7 +595,8 @@ function BlockRow({
             type="button"
             onClick={moveDown}
             disabled={pending || index === blocks.length - 1}
-            className="rounded p-1 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors disabled:opacity-30"
+            aria-label="تحريك لأسفل"
+            className="rounded p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-30"
           >
             <ChevronDown className="size-3.5" />
           </button>
@@ -398,7 +604,8 @@ function BlockRow({
             type="button"
             onClick={del}
             disabled={pending}
-            className="rounded p-1 text-destructive hover:bg-destructive/10 transition-colors disabled:opacity-30"
+            aria-label="حذف البلوك"
+            className="rounded p-1 text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-30"
           >
             <Trash2 className="size-3.5" />
           </button>
@@ -407,20 +614,78 @@ function BlockRow({
 
       {/* Content */}
       <div className="p-3">
-        {editing && block.kind === "text" ? (
-          <div className="space-y-2">
-            <Input
-              value={editTitle}
-              onChange={e => setEditTitle(e.target.value)}
-              placeholder="عنوان (اختياري)"
-              className="h-8 text-sm"
-            />
-            <textarea
-              value={editContent}
-              onChange={e => setEditContent(e.target.value)}
-              rows={4}
-              className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring resize-none"
-            />
+        {editing ? (
+          <div className="space-y-3">
+            {err && <p className="text-xs text-destructive">{err}</p>}
+
+            {block.kind === "text" ? (
+              <>
+                <Input
+                  value={editTitle}
+                  onChange={e => setEditTitle(e.target.value)}
+                  placeholder="عنوان (اختياري)"
+                  className="h-8 text-sm"
+                />
+                <textarea
+                  value={editContent}
+                  onChange={e => setEditContent(e.target.value)}
+                  rows={4}
+                  className="w-full resize-none rounded-lg border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                />
+                <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border/50 bg-muted/20 p-2">
+                  <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
+                    <Type className="size-3.5" /> النمط
+                  </span>
+                  <select
+                    value={editTextStyle}
+                    onChange={e => setEditTextStyle(e.target.value as ApiBlockTextStyle)}
+                    aria-label="نمط النص"
+                    className="h-7 rounded-md border border-border/60 bg-card px-2 text-[11px]"
+                  >
+                    {TEXT_STYLE_OPTIONS.map(option => (
+                      <option key={option.value} value={option.value}>{option.label}</option>
+                    ))}
+                  </select>
+                  <select
+                    value={editFontSize}
+                    onChange={e => setEditFontSize(Number(e.target.value))}
+                    aria-label="حجم الخط"
+                    className="h-7 rounded-md border border-border/60 bg-card px-2 text-[11px]"
+                  >
+                    {FONT_SIZES.map(size => (
+                      <option key={size} value={size}>{size}px</option>
+                    ))}
+                  </select>
+                  <AlignPicker value={editAlign} onChange={setEditAlign} />
+                </div>
+              </>
+            ) : (
+              <>
+                <Input
+                  value={editAlt}
+                  onChange={e => setEditAlt(e.target.value)}
+                  placeholder={block.kind === "image" ? "وصف الصورة (alt)" : "وصف الفيديو (اختياري)"}
+                  className="h-8 text-sm"
+                />
+                {block.kind === "image" && (
+                  <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border/50 bg-muted/20 p-2">
+                    <span className="text-[11px] text-muted-foreground">العرض</span>
+                    {WIDTHS.map(width => (
+                      <StyleChip
+                        key={width}
+                        active={editWidth === width}
+                        onClick={() => setEditWidth(width)}
+                      >
+                        {width}%
+                      </StyleChip>
+                    ))}
+                    <span className="mx-1 h-4 w-px bg-border" />
+                    <AlignPicker value={editAlign} onChange={setEditAlign} />
+                  </div>
+                )}
+              </>
+            )}
+
             <Button
               type="button"
               size="sm"
@@ -428,13 +693,116 @@ function BlockRow({
               onClick={saveEdit}
               className="text-xs"
             >
-              {pending ? <Loader2 className="size-3.5 animate-spin" /> : "حفظ"}
+              {pending ? <Loader2 className="size-3.5 animate-spin" /> : "حفظ التنسيق"}
             </Button>
           </div>
         ) : (
           <BlockPreview block={block} />
         )}
       </div>
+    </div>
+  )
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Page settings panel
+// ─────────────────────────────────────────────────────────────────────────────
+
+function PageSettingsPanel({
+  groupId,
+  page,
+  onDone,
+}: {
+  groupId: string
+  page:    ApiMagazinePage
+  onDone:  () => Promise<void>
+}) {
+  const [title, setTitle]       = useState(page.title ?? "")
+  const [subtitle, setSubtitle] = useState(page.subtitle ?? "")
+  const [theme, setTheme]       = useState<ApiMagazineTheme>(page.theme ?? "paper")
+  const [isCover, setIsCover]   = useState(page.isCover ?? false)
+  const [pending, start]        = useTransition()
+  const [err, setErr]           = useState("")
+
+  const save = () => {
+    setErr("")
+    start(async () => {
+      const result = await updateMagazinePageAction(groupId, page._id, {
+        title: title.trim() || null,
+        subtitle: subtitle.trim() || null,
+        theme,
+        isCover,
+      })
+      if (result.error) {
+        setErr(result.error)
+        return
+      }
+      await onDone()
+    })
+  }
+
+  return (
+    <div className="space-y-3 rounded-xl border border-border/60 bg-muted/20 p-3">
+      {err && <p className="text-xs text-destructive">{err}</p>}
+
+      <div className="grid gap-2 sm:grid-cols-2">
+        <Input
+          value={title}
+          onChange={e => setTitle(e.target.value)}
+          placeholder="عنوان الصفحة / الغلاف"
+          className="h-8 text-sm"
+        />
+        <Input
+          value={subtitle}
+          onChange={e => setSubtitle(e.target.value)}
+          placeholder="عنوان فرعي (اختياري)"
+          className="h-8 text-sm"
+        />
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
+          <Palette className="size-3.5" /> الثيم
+        </span>
+        {THEME_OPTIONS.map(option => (
+          <button
+            key={option.value}
+            type="button"
+            onClick={() => setTheme(option.value)}
+            aria-pressed={theme === option.value}
+            className={cn(
+              "flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors",
+              theme === option.value
+                ? "border-primary/50 bg-primary/10 text-primary"
+                : "border-border/60 bg-card text-muted-foreground hover:bg-muted"
+            )}
+          >
+            <span className={cn("size-3 rounded-full border", option.dot)} />
+            {option.label}
+          </button>
+        ))}
+      </div>
+
+      <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-border/60 bg-card px-3 py-2 text-xs">
+        <input
+          type="checkbox"
+          checked={isCover}
+          onChange={e => setIsCover(e.target.checked)}
+          className="size-4 accent-primary"
+        />
+        <Sparkles className="size-3.5 text-accent" />
+        اجعل هذه الصفحة غلاف المجلة
+      </label>
+
+      <Button
+        type="button"
+        size="sm"
+        disabled={pending}
+        onClick={save}
+        className="text-xs"
+      >
+        {pending ? <Loader2 className="size-3.5 animate-spin" /> : "حفظ إعدادات الصفحة"}
+      </Button>
     </div>
   )
 }
@@ -453,7 +821,9 @@ function PageSection({
 }) {
   const [open, setOpen]       = useState(true)
   const [addOpen, setAddOpen] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const [pending, start]      = useTransition()
+  const theme = page.theme ?? "paper"
 
   const index = pages.findIndex(p => p._id === page._id)
 
@@ -477,19 +847,48 @@ function PageSection({
   }
 
   return (
-    <div className="rounded-2xl border border-border/60 bg-card shadow-sm overflow-hidden">
+    <div className="overflow-hidden rounded-2xl border border-border/60 bg-card shadow-sm">
       {/* Page header */}
-      <div className="flex items-center gap-2 bg-muted/40 px-4 py-2.5 cursor-pointer select-none"
-           onClick={() => setOpen(o => !o)}>
-        <BookOpen className="size-4 text-primary shrink-0" />
-        <span className="text-sm font-bold flex-1">صفحة {page.order}</span>
-        <span className="text-xs text-muted-foreground">{page.blocks.length} بلوك</span>
+      <div
+        className="flex cursor-pointer select-none items-center gap-2 border-b border-border/30 bg-muted/40 px-4 py-2.5"
+        onClick={() => setOpen(o => !o)}
+      >
+        <span className={cn(
+          "grid size-7 shrink-0 place-items-center rounded-lg border text-[11px] font-bold",
+          PAGE_THEME_CLASS[theme]
+        )}>
+          {page.order}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="flex items-center gap-1.5 text-sm font-bold">
+            <span className="truncate">{page.title || `صفحة ${page.order}`}</span>
+            {page.isCover && (
+              <span className="rounded-full bg-accent/15 px-1.5 py-0.5 text-[10px] font-medium text-accent">
+                غلاف
+              </span>
+            )}
+          </p>
+          <p className="text-[11px] text-muted-foreground">{page.blocks.length} عنصر</p>
+        </div>
         <div className="flex items-center gap-1" onClick={e => e.stopPropagation()}>
+          <button
+            type="button"
+            onClick={() => setSettingsOpen(o => !o)}
+            aria-label="إعدادات الصفحة"
+            aria-expanded={settingsOpen}
+            className={cn(
+              "rounded p-1 transition-colors hover:bg-muted",
+              settingsOpen ? "text-primary" : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            <Settings2 className="size-3.5" />
+          </button>
           <button
             type="button"
             onClick={moveUp}
             disabled={pending || index === 0}
-            className="rounded p-1 text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-30"
+            aria-label="تحريك الصفحة لأعلى"
+            className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-30"
           >
             <ChevronUp className="size-3.5" />
           </button>
@@ -497,7 +896,8 @@ function PageSection({
             type="button"
             onClick={moveDown}
             disabled={pending || index === pages.length - 1}
-            className="rounded p-1 text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-30"
+            aria-label="تحريك الصفحة لأسفل"
+            className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-30"
           >
             <ChevronDown className="size-3.5" />
           </button>
@@ -505,6 +905,7 @@ function PageSection({
             type="button"
             onClick={del}
             disabled={pending}
+            aria-label="حذف الصفحة"
             className="rounded p-1 text-destructive hover:bg-destructive/10 disabled:opacity-30"
           >
             <Trash2 className="size-3.5" />
@@ -513,12 +914,22 @@ function PageSection({
         <ChevronDown className={cn("size-4 text-muted-foreground transition-transform", open && "rotate-180")} />
       </div>
 
+      {settingsOpen && (
+        <div className="border-b border-border/30 p-3">
+          <PageSettingsPanel
+            groupId={groupId}
+            page={page}
+            onDone={async () => { setSettingsOpen(false); await onRefresh() }}
+          />
+        </div>
+      )}
+
       {/* Blocks */}
       {open && (
-        <div className="p-4 space-y-3">
+        <div className="space-y-3 p-4">
           {page.blocks.length === 0 && (
-            <p className="text-xs text-muted-foreground text-center py-4">
-              هذه الصفحة فارغة — أضف بلوكاً أدناه
+            <p className="py-4 text-center text-xs text-muted-foreground">
+              هذه الصفحة فارغة — أضف نصاً أو صورة أو فيديو
             </p>
           )}
           {page.blocks.map(block => (
@@ -531,18 +942,21 @@ function PageSection({
               onRefresh={onRefresh}
             />
           ))}
-          {addOpen
-            ? <AddBlockPanel groupId={groupId} pageId={page._id} onDone={async () => { setAddOpen(false); await onRefresh() }} />
-            : (
-              <button
-                type="button"
-                onClick={() => setAddOpen(true)}
-                className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-border/70 py-3 text-xs text-muted-foreground hover:bg-muted/30 transition-colors"
-              >
-                <Plus className="size-3.5" /> إضافة بلوك
-              </button>
-            )
-          }
+          {addOpen ? (
+            <AddBlockPanel
+              groupId={groupId}
+              pageId={page._id}
+              onDone={async () => { setAddOpen(false); await onRefresh() }}
+            />
+          ) : (
+            <button
+              type="button"
+              onClick={() => setAddOpen(true)}
+              className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-border/70 py-3 text-xs text-muted-foreground transition-colors hover:bg-muted/30 hover:text-foreground"
+            >
+              <Plus className="size-3.5" /> إضافة عنصر
+            </button>
+          )}
         </div>
       )}
     </div>
@@ -589,17 +1003,17 @@ function EditorsPanel({
         className="flex w-full items-center gap-3 p-4"
       >
         <Users className="size-4 text-primary" />
-        <span className="text-sm font-bold flex-1 text-start">مسؤولو المجلة ({currentEditorIds.length})</span>
+        <span className="flex-1 text-start text-sm font-bold">مسؤولو المجلة ({currentEditorIds.length})</span>
         <ChevronDown className={cn("size-4 text-muted-foreground transition-transform", open && "rotate-180")} />
       </button>
 
       {open && (
-        <div className="border-t border-border/40 p-4 space-y-3">
+        <div className="space-y-3 border-t border-border/40 p-4">
           {err && <p className="text-xs text-destructive">{err}</p>}
           <p className="text-xs text-muted-foreground">
-            اختر الطلاب الذين يستطيعون تعديل المجلة والمشاركة في الشات
+            اختر الطلاب الذين يستطيعون تحرير المجلة والمشاركة في الشات
           </p>
-          <div className="max-h-48 overflow-y-auto space-y-1">
+          <div className="max-h-48 space-y-1 overflow-y-auto">
             {students.map(s => {
               const id   = s._id ?? s.id ?? ""
               const checked = selected.includes(id)
@@ -608,7 +1022,7 @@ function EditorsPanel({
                   key={id}
                   className={cn(
                     "flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 transition-colors",
-                    checked ? "bg-primary/10 border border-primary/30" : "hover:bg-muted/50 border border-transparent"
+                    checked ? "border border-primary/30 bg-primary/10" : "border border-transparent hover:bg-muted/50"
                   )}
                 >
                   <input
@@ -618,8 +1032,8 @@ function EditorsPanel({
                     onChange={() => toggle(id)}
                   />
                   <span className={cn(
-                    "grid size-5 place-items-center rounded border-2 transition-colors shrink-0",
-                    checked ? "bg-primary border-primary" : "border-border"
+                    "grid size-5 shrink-0 place-items-center rounded border-2 transition-colors",
+                    checked ? "border-primary bg-primary" : "border-border"
                   )}>
                     {checked && <CheckCircle2 className="size-3.5 text-primary-foreground" />}
                   </span>
@@ -677,46 +1091,52 @@ export function MagazineEditorClient({ groupId, data, groupStudents, isTeacher, 
   })
 
   return (
-    <div className="p-4 sm:p-6 space-y-5 max-w-2xl mx-auto">
+    <div className="mx-auto max-w-3xl space-y-5 p-4 sm:p-6">
 
-      {/* Status bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/60 bg-card p-4 shadow-sm">
-        <div className="flex items-center gap-3">
-          <span className={cn(
-            "flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold",
-            data.magazine.isPublished
-              ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400"
-              : "bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400"
-          )}>
-            {data.magazine.isPublished ? <Eye className="size-3.5" /> : <EyeOff className="size-3.5" />}
-            {data.magazine.isPublished ? "منشورة" : "مسودة"}
-          </span>
-          <span className="text-sm text-muted-foreground">{data.pages.length} صفحة</span>
-        </div>
-        {isTeacher && (
-          <div className="flex items-center gap-2">
-            {pubErr && <span className="text-xs text-destructive">{pubErr}</span>}
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={pubPending}
-              onClick={togglePublish}
-              className={cn(
-                "text-xs gap-1.5",
-                data.magazine.isPublished
-                  ? "border-amber-300 text-amber-700 hover:bg-amber-50 dark:border-amber-700 dark:text-amber-400"
-                  : "border-emerald-300 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-700 dark:text-emerald-400"
-              )}
-            >
-              {pubPending
-                ? <Loader2 className="size-3.5 animate-spin" />
-                : data.magazine.isPublished ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />
-              }
-              {data.magazine.isPublished ? "إخفاء" : "نشر"}
-            </Button>
+      {/* Studio header */}
+      <div className="rounded-2xl border border-border/60 bg-gradient-to-br from-primary/5 via-card to-accent/5 p-4 shadow-sm sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-accent">استوديو المجلة</p>
+            <h2 className="mt-0.5 font-display text-xl font-bold text-heading">اصنع مجلتك</h2>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {data.pages.length} صفحة — تحكم في الثيم، حجم الصور، وحجم الخط
+            </p>
           </div>
-        )}
+          <div className="flex items-center gap-2">
+            <span className={cn(
+              "flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold",
+              data.magazine.isPublished
+                ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400"
+                : "bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400"
+            )}>
+              {data.magazine.isPublished ? <Eye className="size-3.5" /> : <EyeOff className="size-3.5" />}
+              {data.magazine.isPublished ? "منشورة" : "مسودة"}
+            </span>
+            {isTeacher && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={pubPending}
+                onClick={togglePublish}
+                className={cn(
+                  "gap-1.5 text-xs",
+                  data.magazine.isPublished
+                    ? "border-amber-300 text-amber-700 hover:bg-amber-50 dark:border-amber-700 dark:text-amber-400"
+                    : "border-emerald-300 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-700 dark:text-emerald-400"
+                )}
+              >
+                {pubPending
+                  ? <Loader2 className="size-3.5 animate-spin" />
+                  : data.magazine.isPublished ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />
+                }
+                {data.magazine.isPublished ? "إخفاء" : "نشر"}
+              </Button>
+            )}
+          </div>
+        </div>
+        {pubErr && <p role="alert" className="mt-2 text-xs text-destructive">{pubErr}</p>}
       </div>
 
       {/* Editors panel (teacher only) */}
@@ -733,7 +1153,8 @@ export function MagazineEditorClient({ groupId, data, groupStudents, isTeacher, 
       {data.pages.length === 0 && (
         <div className="rounded-2xl border border-dashed border-border/60 bg-muted/20 p-10 text-center">
           <BookOpen className="mx-auto mb-3 size-8 text-muted-foreground/40" />
-          <p className="text-sm text-muted-foreground">لا توجد صفحات بعد</p>
+          <p className="text-sm font-medium">لا توجد صفحات بعد</p>
+          <p className="mt-1 text-xs text-muted-foreground">أضف صفحة ثم ابدأ بإضافة النصوص والصور</p>
         </div>
       )}
       {data.pages.map(page => (

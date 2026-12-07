@@ -325,3 +325,43 @@
 
 .animate-slide-up { animation: slide-up 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .animate-fade-in  { animation: fade-in 0.4s ease both; }
+
+/* ── Magazine notebook page turn ─────────────────────────── */
+@keyframes magazine-turn-next {
+  from {
+    opacity: 0.35;
+    transform: perspective(1600px) rotateY(-16deg) translateX(2.5%);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(1600px) rotateY(0deg) translateX(0);
+  }
+}
+
+@keyframes magazine-turn-prev {
+  from {
+    opacity: 0.35;
+    transform: perspective(1600px) rotateY(16deg) translateX(-2.5%);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(1600px) rotateY(0deg) translateX(0);
+  }
+}
+
+.magazine-turn-next {
+  animation: magazine-turn-next 0.46s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: left center;
+}
+
+.magazine-turn-prev {
+  animation: magazine-turn-prev 0.46s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: right center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .magazine-turn-next,
+  .magazine-turn-prev {
+    animation: none;
+  }
+}

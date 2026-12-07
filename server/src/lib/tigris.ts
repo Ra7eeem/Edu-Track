@@ -146,13 +146,15 @@ export async function uploadMagazineMedia(
       Body:          buffer,
       ContentType:   mimeType,
       ContentLength: sizeBytes,
+      // Uploaded files are immutable (keys contain a UUID), so they can be
+      // cached aggressively by browsers and the CDN.
+      CacheControl:  "public, max-age=31536000, immutable",
     })
   );
 
-  // Build public URL from endpoint + bucket + key
-  // Tigris format: https://{bucket}.fly.storage.tigris.dev/{key}
-  const endpointHost = new URL(env.S3_ENDPOINT!).host;
-  const publicUrl    = `https://${bucket}.${endpointHost}/${storageKey}`;
+  // Public content is served from a bucket-specific host, not the API endpoint.
+  // S3_PUBLIC_URL can override this for custom domains.
+  const publicUrl = `${publicBaseUrl(bucket)}/${storageKey}`;
 
   return { storageKey, publicUrl };
 }
@@ -167,6 +169,12 @@ export async function uploadMagazineMedia(
  */
 export async function deleteMagazineMedia(storageKey: string): Promise<void> {
   assertS3Config();
+
+  // Only ever delete keys this module created. This prevents a corrupted or
+  // tampered storageKey from deleting unrelated objects in the bucket.
+  if (!storageKey.startsWith("magazines/")) {
+    throw new ApiError(400, "مفتاح الملف غير صالح", "INVALID_STORAGE_KEY");
+  }
 
   try {
     await getS3Client().send(
@@ -189,6 +197,28 @@ export async function deleteMagazineMedia(storageKey: string): Promise<void> {
 // ─────────────────────────────────────────
 // Helpers
 // ─────────────────────────────────────────
+
+/** Build the public URL prefix for a bucket, without a trailing slash. */
+function publicBaseUrl(bucket: string): string {
+  if (env.S3_PUBLIC_URL) {
+    return env.S3_PUBLIC_URL.replace(/\/+$/, "");
+  }
+
+  const endpointHost = new URL(env.S3_ENDPOINT!).host;
+
+  // Legacy Fly/Tigris host: https://{bucket}.fly.storage.tigris.dev/{key}
+  if (endpointHost.includes("fly.storage.tigris.dev")) {
+    return `https://${bucket}.${endpointHost}`;
+  }
+
+  // Canonical Tigris public-content domain for the t3.storage.dev API endpoint.
+  if (endpointHost === "t3.storage.dev" || endpointHost.endsWith(".t3.storage.dev")) {
+    return `https://${bucket}.t3.tigrisfiles.io`;
+  }
+
+  // Fallback for self-hosted S3-compatible providers.
+  return `https://${bucket}.${endpointHost}`;
+}
 
 function mimeToExt(mime: string): string {
   const map: Record<string, string> = {

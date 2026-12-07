@@ -665,12 +665,14 @@ export function StudentGroupClient({
                   initialMessages={magazineMessages}
                   currentUserId={currentUserId}
                   isTeacher={false}
+                  isMagazineEditor
                 />
               ) : (
                 <MagazineFlipReader
                   pages={magazineData.pages}
                   isPublished={magazineData.magazine.isPublished}
                   groupId={groupId}
+                  currentUserId={currentUserId}
                 />
               )
             )}

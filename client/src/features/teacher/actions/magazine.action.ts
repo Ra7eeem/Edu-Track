@@ -11,6 +11,10 @@ import type {
   ApiMagazineEditor,
   ApiMagazineMessage,
   ApiMagazineBlock,
+  ApiMagazineComment,
+  ApiBlockAlign,
+  ApiBlockTextStyle,
+  ApiMagazineTheme,
 } from "@/shared/types/api"
 
 // ─────────────────────────────────────────
@@ -25,6 +29,8 @@ async function getAuthHeader(): Promise<{ Authorization?: string }> {
 function revalidateMagazine(groupId: string) {
   revalidatePath(`/teacher/group/${groupId}/magazine`)
   revalidatePath(`/student/group`)
+  revalidatePath(`/student/group/magazine`)
+  revalidatePath(`/student/dashboard`)
 }
 
 export type MagazineActionState = { success?: boolean; error?: string }
@@ -109,6 +115,49 @@ export async function addMagazinePageAction(
 }
 
 // ─────────────────────────────────────────
+// Update page layout / theme
+// ─────────────────────────────────────────
+
+const pageSettingsSchema = z.object({
+  title:    z.string().max(160).nullable().optional(),
+  subtitle: z.string().max(240).nullable().optional(),
+  theme:    z.enum(["paper", "emerald", "midnight", "gold"]).optional(),
+  isCover:  z.boolean().optional(),
+})
+
+export async function updateMagazinePageAction(
+  groupId: string,
+  pageId:  string,
+  dto:     {
+    title?: string | null
+    subtitle?: string | null
+    theme?: ApiMagazineTheme
+    isCover?: boolean
+  }
+): Promise<MagazineActionState & { page?: ApiMagazinePage }> {
+  const parsed = pageSettingsSchema.safeParse(dto)
+  if (!parsed.success) return { error: "بيانات غير صالحة" }
+  const auth = await getAuthHeader()
+  if (!auth.Authorization) return { error: "غير مصرح" }
+  try {
+    const res = await fetch(
+      `${BASE_API_URL}/api/groups/${groupId}/magazine/pages/${pageId}`,
+      {
+        method:  "PATCH",
+        headers: { ...HEADERS.JsonBody, ...auth },
+        body:    JSON.stringify(parsed.data),
+      }
+    )
+    const json: ApiResponse<ApiMagazinePage> = await res.json()
+    if (!res.ok || !json.success) return { error: json.message || "حدث خطأ" }
+    revalidateMagazine(groupId)
+    return { success: true, page: json.data }
+  } catch (e: unknown) {
+    return { error: (e as Error).message ?? "حدث خطأ غير متوقع" }
+  }
+}
+
+// ─────────────────────────────────────────
 // Delete page
 // ─────────────────────────────────────────
 
@@ -161,15 +210,28 @@ export async function reorderMagazinePagesAction(
 // Add text block
 // ─────────────────────────────────────────
 
+const blockStyleSchema = {
+  align:     z.enum(["start", "center", "end"]).optional(),
+  fontSize:  z.number().int().min(12).max(48).optional(),
+  textStyle: z.enum(["body", "heading", "quote", "caption"]).optional(),
+}
+
 const textBlockSchema = z.object({
   title:   z.string().max(200).optional(),
   content: z.string().min(1).max(5000),
+  ...blockStyleSchema,
 })
 
 export async function addTextBlockAction(
   groupId: string,
   pageId:  string,
-  dto:     { title?: string; content: string }
+  dto:     {
+    title?: string
+    content: string
+    align?: ApiBlockAlign
+    fontSize?: number
+    textStyle?: ApiBlockTextStyle
+  }
 ): Promise<MagazineActionState & { block?: ApiMagazineBlock }> {
   const parsed = textBlockSchema.safeParse(dto)
   if (!parsed.success) return { error: "بيانات غير صالحة" }
@@ -286,11 +348,25 @@ export async function addVideoFileBlockAction(
 // Update text block
 // ─────────────────────────────────────────
 
+const updateTextBlockSchema = z.object({
+  title:   z.string().max(200).nullable().optional(),
+  content: z.string().min(1).max(5000).optional(),
+  ...blockStyleSchema,
+})
+
 export async function updateTextBlockAction(
   groupId: string,
   blockId: string,
-  dto:     { title?: string | null; content?: string }
+  dto:     {
+    title?: string | null
+    content?: string
+    align?: ApiBlockAlign
+    fontSize?: number
+    textStyle?: ApiBlockTextStyle
+  }
 ): Promise<MagazineActionState & { block?: ApiMagazineBlock }> {
+  const parsed = updateTextBlockSchema.safeParse(dto)
+  if (!parsed.success) return { error: "بيانات غير صالحة" }
   const auth = await getAuthHeader()
   if (!auth.Authorization) return { error: "غير مصرح" }
   try {
@@ -299,13 +375,138 @@ export async function updateTextBlockAction(
       {
         method:  "PATCH",
         headers: { ...HEADERS.JsonBody, ...auth },
-        body:    JSON.stringify(dto),
+        body:    JSON.stringify(parsed.data),
       }
     )
     const json: ApiResponse<ApiMagazineBlock> = await res.json()
     if (!res.ok || !json.success) return { error: json.message || "حدث خطأ" }
     revalidateMagazine(groupId)
     return { success: true, block: json.data }
+  } catch (e: unknown) {
+    return { error: (e as Error).message ?? "حدث خطأ غير متوقع" }
+  }
+}
+
+// ─────────────────────────────────────────
+// Update media block layout / metadata
+// ─────────────────────────────────────────
+
+const updateMediaBlockSchema = z.object({
+  alt:        z.string().max(300).nullable().optional(),
+  align:      z.enum(["start", "center", "end"]).optional(),
+  width:      z.number().int().min(25).max(100).optional(),
+  youtubeUrl: z.string().url().optional(),
+})
+
+export async function updateMediaBlockAction(
+  groupId: string,
+  blockId: string,
+  dto:     {
+    alt?: string | null
+    align?: ApiBlockAlign
+    width?: number
+    youtubeUrl?: string
+  }
+): Promise<MagazineActionState & { block?: ApiMagazineBlock }> {
+  const parsed = updateMediaBlockSchema.safeParse(dto)
+  if (!parsed.success) return { error: "بيانات غير صالحة" }
+  const auth = await getAuthHeader()
+  if (!auth.Authorization) return { error: "غير مصرح" }
+  try {
+    const res = await fetch(
+      `${BASE_API_URL}/api/groups/${groupId}/magazine/blocks/${blockId}/media`,
+      {
+        method:  "PATCH",
+        headers: { ...HEADERS.JsonBody, ...auth },
+        body:    JSON.stringify(parsed.data),
+      }
+    )
+    const json: ApiResponse<ApiMagazineBlock> = await res.json()
+    if (!res.ok || !json.success) return { error: json.message || "حدث خطأ" }
+    revalidateMagazine(groupId)
+    return { success: true, block: json.data }
+  } catch (e: unknown) {
+    return { error: (e as Error).message ?? "حدث خطأ غير متوقع" }
+  }
+}
+
+// ─────────────────────────────────────────
+// Likes + comments on a page
+// ─────────────────────────────────────────
+
+export async function toggleMagazineLikeAction(
+  groupId: string,
+  pageId:  string
+): Promise<MagazineActionState & { liked?: boolean; likeCount?: number }> {
+  const auth = await getAuthHeader()
+  if (!auth.Authorization) return { error: "غير مصرح" }
+  try {
+    const res = await fetch(
+      `${BASE_API_URL}/api/groups/${groupId}/magazine/pages/${pageId}/like`,
+      {
+        method:  "POST",
+        headers: { ...HEADERS.JsonBody, ...auth },
+      }
+    )
+    const json: ApiResponse<{ liked: boolean; likeCount: number }> = await res.json()
+    if (!res.ok || !json.success) return { error: json.message || "حدث خطأ" }
+    revalidateMagazine(groupId)
+    return { success: true, liked: json.data.liked, likeCount: json.data.likeCount }
+  } catch (e: unknown) {
+    return { error: (e as Error).message ?? "حدث خطأ غير متوقع" }
+  }
+}
+
+const pageCommentSchema = z.object({
+  content: z.string().trim().min(1).max(1000),
+})
+
+export async function addMagazineCommentAction(
+  groupId: string,
+  pageId:  string,
+  content: string
+): Promise<MagazineActionState & { comment?: ApiMagazineComment }> {
+  const parsed = pageCommentSchema.safeParse({ content })
+  if (!parsed.success) return { error: "التعليق لا يكون فارغاً" }
+  const auth = await getAuthHeader()
+  if (!auth.Authorization) return { error: "غير مصرح" }
+  try {
+    const res = await fetch(
+      `${BASE_API_URL}/api/groups/${groupId}/magazine/pages/${pageId}/comments`,
+      {
+        method:  "POST",
+        headers: { ...HEADERS.JsonBody, ...auth },
+        body:    JSON.stringify(parsed.data),
+      }
+    )
+    const json: ApiResponse<ApiMagazineComment> = await res.json()
+    if (!res.ok || !json.success) return { error: json.message || "حدث خطأ" }
+    revalidateMagazine(groupId)
+    return { success: true, comment: json.data }
+  } catch (e: unknown) {
+    return { error: (e as Error).message ?? "حدث خطأ غير متوقع" }
+  }
+}
+
+export async function deleteMagazineCommentAction(
+  groupId:   string,
+  pageId:    string,
+  commentId: string
+): Promise<MagazineActionState> {
+  const auth = await getAuthHeader()
+  if (!auth.Authorization) return { error: "غير مصرح" }
+  try {
+    const res = await fetch(
+      `${BASE_API_URL}/api/groups/${groupId}/magazine/pages/${pageId}/comments/${commentId}`,
+      {
+        method:  "DELETE",
+        headers: { ...HEADERS.JsonBody, ...auth },
+      }
+    )
+    const json: ApiResponse<{ success: boolean }> = await res.json()
+    if (!res.ok || !json.success) return { error: json.message || "حدث خطأ" }
+    revalidateMagazine(groupId)
+    return { success: true }
   } catch (e: unknown) {
     return { error: (e as Error).message ?? "حدث خطأ غير متوقع" }
   }

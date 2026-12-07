@@ -7,11 +7,13 @@ import {
   SetEditorsDto,
   PublishDto,
   ReorderPagesDto,
+  UpdateMagazinePageDto,
   CreateTextBlockDto,
   CreateVideoBlockDto,
   UpdateBlockOrderDto,
   UpdateTextBlockDto,
   UpdateVideoBlockDto,
+  CreatePageCommentDto,
   SendMessageDto,
 } from "./magazine.schemas";
 import { Role } from "../../types";
@@ -62,6 +64,17 @@ export const addPage = asyncHandler(async (req: Request, res: Response) => {
     req.user!.role
   );
   sendSuccess(res, page, 201, "تمت إضافة الصفحة");
+});
+
+export const updatePage = asyncHandler(async (req: Request, res: Response) => {
+  const page = await Svc.updatePage(
+    p(req.params.groupId),
+    p(req.params.pageId),
+    req.user!.userId,
+    req.user!.role,
+    req.body as UpdateMagazinePageDto
+  );
+  sendSuccess(res, page, 200, "تم تحديث الصفحة");
 });
 
 export const deletePage = asyncHandler(async (req: Request, res: Response) => {
@@ -192,6 +205,52 @@ export const deleteBlock = asyncHandler(async (req: Request, res: Response) => {
     req.user!.role
   );
   sendSuccess(res, result);
+});
+
+// ─────────────────────────────────────────
+// Social: likes + comments
+// ─────────────────────────────────────────
+
+export const togglePageLike = asyncHandler(async (req: Request, res: Response) => {
+  const result = await Svc.togglePageLike(
+    p(req.params.groupId),
+    p(req.params.pageId),
+    req.user!.userId,
+    req.user!.role
+  );
+  sendSuccess(res, result);
+});
+
+export const getPageComments = asyncHandler(async (req: Request, res: Response) => {
+  const comments = await Svc.getPageComments(
+    p(req.params.groupId),
+    p(req.params.pageId),
+    req.user!.userId,
+    req.user!.role
+  );
+  sendSuccess(res, comments);
+});
+
+export const addPageComment = asyncHandler(async (req: Request, res: Response) => {
+  const comment = await Svc.addPageComment(
+    p(req.params.groupId),
+    p(req.params.pageId),
+    req.user!.userId,
+    req.user!.role,
+    req.body as CreatePageCommentDto
+  );
+  sendSuccess(res, comment, 201, "تمت إضافة التعليق");
+});
+
+export const deletePageComment = asyncHandler(async (req: Request, res: Response) => {
+  const result = await Svc.deletePageComment(
+    p(req.params.groupId),
+    p(req.params.pageId),
+    p(req.params.commentId),
+    req.user!.userId,
+    req.user!.role
+  );
+  sendSuccess(res, result, 200, "تم حذف التعليق");
 });
 
 // ─────────────────────────────────────────

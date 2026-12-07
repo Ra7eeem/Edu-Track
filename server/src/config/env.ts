@@ -45,6 +45,9 @@ const envSchema = z.object({
   S3_IAM_ENDPOINT:      z.string().url().optional(),
   S3_REGION:            z.string().min(1).optional(),
   S3_BUCKET:            z.string().min(1).optional(),
+  // Optional public base URL for uploaded objects. When omitted it is derived
+  // from the bucket name using Tigris' public-content domain.
+  S3_PUBLIC_URL:        z.string().url().optional(),
 
   LOG_LEVEL: z
     .enum(["error", "warn", "info", "debug", "verbose"])

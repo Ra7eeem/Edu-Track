@@ -20,6 +20,7 @@ interface Props {
   initialMessages: ApiMagazineMessage[]
   currentUserId:   string
   isTeacher:       boolean
+  isMagazineEditor?: boolean
 }
 
 export function MagazineTabsClient({
@@ -29,6 +30,7 @@ export function MagazineTabsClient({
   initialMessages,
   currentUserId,
   isTeacher,
+  isMagazineEditor,
 }: Props) {
   const [tab, setTab] = useState<Tab>("editor")
   const [data, setData] = useState<ApiMagazineData>(magazineData)
@@ -100,6 +102,8 @@ export function MagazineTabsClient({
           pages={data.pages}
           isPublished={data.magazine.isPublished}
           groupId={groupId}
+          currentUserId={currentUserId}
+          canModerate={isTeacher || (isMagazineEditor ?? data.isEditor)}
         />
       )}
       {tab === "chat" && (

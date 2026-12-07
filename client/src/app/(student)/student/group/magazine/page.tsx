@@ -79,12 +79,14 @@ export default async function StudentMagazinePage({
             initialMessages={initialMessages}
             currentUserId={session?.userId ?? ""}
             isTeacher={false}
+            isMagazineEditor
           />
         ) : (
           <MagazineFlipReader
             pages={magazineData.pages}
             isPublished={magazineData.magazine.isPublished}
             groupId={groupId}
+            currentUserId={session?.userId ?? ""}
           />
         )}
       </div>

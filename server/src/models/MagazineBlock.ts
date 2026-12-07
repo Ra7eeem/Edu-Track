@@ -1,6 +1,8 @@
 import mongoose, { Document, Schema, Model } from "mongoose";
 
 export type BlockKind = "text" | "image" | "video";
+export type BlockAlign = "start" | "center" | "end";
+export type BlockTextStyle = "body" | "heading" | "quote" | "caption";
 
 export interface IMagazineBlock extends Document {
   _id:     mongoose.Types.ObjectId;
@@ -8,6 +10,12 @@ export interface IMagazineBlock extends Document {
   magazine: mongoose.Types.ObjectId;   // denormalised for fast deletes
   kind:    BlockKind;
   order:   number;                     // position within the page
+
+  // layout controls
+  align:     BlockAlign;
+  fontSize:  number;                   // 12–48, used by text blocks
+  textStyle: BlockTextStyle;           // body / heading / quote / caption
+  width:     number;                   // 25–100 (% of the page width), media blocks
 
   // text
   title?:   string | null;
@@ -31,6 +39,10 @@ const magazineBlockSchema = new Schema<IMagazineBlock>(
     magazine:    { type: Schema.Types.ObjectId, ref: "Magazine",     required: true },
     kind:        { type: String, enum: ["text", "image", "video"],   required: true },
     order:       { type: Number, required: true, min: 1 },
+    align:       { type: String, enum: ["start", "center", "end"], default: "start" },
+    fontSize:    { type: Number, min: 12, max: 48, default: 16 },
+    textStyle:   { type: String, enum: ["body", "heading", "quote", "caption"], default: "body" },
+    width:       { type: Number, min: 25, max: 100, default: 100 },
     title:       { type: String, trim: true, maxlength: 200,  default: null },
     content:     { type: String, trim: true, maxlength: 5000, default: null },
     storageKey:  { type: String, default: null },

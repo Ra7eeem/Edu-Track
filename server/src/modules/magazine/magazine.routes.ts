@@ -7,11 +7,13 @@ import {
   setEditorsSchema,
   publishSchema,
   reorderPagesSchema,
+  updateMagazinePageSchema,
   createTextBlockSchema,
   createVideoBlockSchema,
   updateBlockOrderSchema,
   updateTextBlockSchema,
   updateVideoBlockSchema,
+  createPageCommentSchema,
   sendMessageSchema,
 } from "./magazine.schemas";
 import * as Ctrl from "./magazine.controller";
@@ -28,8 +30,15 @@ magazineRouter.put (  "/editors",      validate(setEditorsSchema), Ctrl.setEdito
 
 // ── Pages ─────────────────────────────────────────────────
 magazineRouter.post(  "/pages",                   Ctrl.addPage);
-magazineRouter.delete("/pages/:pageId",           Ctrl.deletePage);
 magazineRouter.put(   "/pages/reorder",           validate(reorderPagesSchema), Ctrl.reorderPages);
+magazineRouter.patch( "/pages/:pageId",           validate(updateMagazinePageSchema), Ctrl.updatePage);
+magazineRouter.delete("/pages/:pageId",           Ctrl.deletePage);
+
+// ── Likes + comments (members, published pages only) ──────
+magazineRouter.post  ("/pages/:pageId/like",                    Ctrl.togglePageLike);
+magazineRouter.get   ("/pages/:pageId/comments",                Ctrl.getPageComments);
+magazineRouter.post  ("/pages/:pageId/comments", validate(createPageCommentSchema), Ctrl.addPageComment);
+magazineRouter.delete("/pages/:pageId/comments/:commentId",     Ctrl.deletePageComment);
 
 // ── Blocks ────────────────────────────────────────────────
 magazineRouter.post(

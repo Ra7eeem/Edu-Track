@@ -22,11 +22,26 @@ export const reorderPagesSchema = z.object({
   pageIds: z.array(objectId).min(1),
 });
 
+export const updateMagazinePageSchema = z.object({
+  title:    z.string().trim().max(160).nullable().optional(),
+  subtitle: z.string().trim().max(240).nullable().optional(),
+  theme:    z.enum(["paper", "emerald", "midnight", "gold"]).optional(),
+  isCover:  z.boolean().optional(),
+});
+
 // ── Blocks ────────────────────────────────────────────────
 
+const blockAlignSchema = z.enum(["start", "center", "end"]);
+const blockTextStyleSchema = z.enum(["body", "heading", "quote", "caption"]);
+const fontSizeSchema = z.coerce.number().int().min(12).max(48);
+const widthSchema = z.coerce.number().int().min(25).max(100);
+
 export const createTextBlockSchema = z.object({
-  title:   z.string().trim().max(200).optional(),
-  content: z.string().trim().max(5000).min(1, "المحتوى مطلوب"),
+  title:     z.string().trim().max(200).optional(),
+  content:   z.string().trim().max(5000).min(1, "المحتوى مطلوب"),
+  align:     blockAlignSchema.optional(),
+  fontSize:  fontSizeSchema.optional(),
+  textStyle: blockTextStyleSchema.optional(),
 });
 
 export const createVideoBlockSchema = z.object({
@@ -49,8 +64,11 @@ export const updateBlockOrderSchema = z.object({
 });
 
 export const updateTextBlockSchema = z.object({
-  title:   z.string().trim().max(200).nullable().optional(),
-  content: z.string().trim().max(5000).min(1).optional(),
+  title:     z.string().trim().max(200).nullable().optional(),
+  content:   z.string().trim().max(5000).min(1).optional(),
+  align:     blockAlignSchema.optional(),
+  fontSize:  fontSizeSchema.optional(),
+  textStyle: blockTextStyleSchema.optional(),
 });
 
 export const updateVideoBlockSchema = z.object({
@@ -65,7 +83,15 @@ export const updateVideoBlockSchema = z.object({
       "يجب أن يكون رابط YouTube صالحاً"
     )
     .optional(),
-  alt: z.string().trim().max(300).nullable().optional(),
+  alt:   z.string().trim().max(300).nullable().optional(),
+  align: blockAlignSchema.optional(),
+  width: widthSchema.optional(),
+});
+
+// ── Social (likes + comments) ───────────────────────────────
+
+export const createPageCommentSchema = z.object({
+  content: z.string().trim().min(1, "التعليق لا يكون فارغاً").max(1000),
 });
 
 // ── Chat ──────────────────────────────────────────────────
@@ -76,12 +102,14 @@ export const sendMessageSchema = z.object({
 
 // ── Types ─────────────────────────────────────────────────
 
-export type SetEditorsDto       = z.infer<typeof setEditorsSchema>;
-export type PublishDto          = z.infer<typeof publishSchema>;
-export type ReorderPagesDto     = z.infer<typeof reorderPagesSchema>;
-export type CreateTextBlockDto  = z.infer<typeof createTextBlockSchema>;
-export type CreateVideoBlockDto = z.infer<typeof createVideoBlockSchema>;
-export type UpdateBlockOrderDto = z.infer<typeof updateBlockOrderSchema>;
-export type UpdateTextBlockDto  = z.infer<typeof updateTextBlockSchema>;
-export type UpdateVideoBlockDto = z.infer<typeof updateVideoBlockSchema>;
-export type SendMessageDto      = z.infer<typeof sendMessageSchema>;
+export type SetEditorsDto          = z.infer<typeof setEditorsSchema>;
+export type PublishDto             = z.infer<typeof publishSchema>;
+export type ReorderPagesDto        = z.infer<typeof reorderPagesSchema>;
+export type UpdateMagazinePageDto  = z.infer<typeof updateMagazinePageSchema>;
+export type CreateTextBlockDto     = z.infer<typeof createTextBlockSchema>;
+export type CreateVideoBlockDto    = z.infer<typeof createVideoBlockSchema>;
+export type UpdateBlockOrderDto    = z.infer<typeof updateBlockOrderSchema>;
+export type UpdateTextBlockDto     = z.infer<typeof updateTextBlockSchema>;
+export type UpdateVideoBlockDto    = z.infer<typeof updateVideoBlockSchema>;
+export type CreatePageCommentDto   = z.infer<typeof createPageCommentSchema>;
+export type SendMessageDto         = z.infer<typeof sendMessageSchema>;
