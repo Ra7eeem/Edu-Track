@@ -34,16 +34,20 @@ import {
   CornerDownRight,
   ChevronRight,
 } from "lucide-react"
-import { useState, useTransition } from "react"
+import { useState, useTransition, useEffect } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import Link from "next/link"
 import { CoursesTab } from "@/features/courses/components/CoursesTab"
+import { MagazineFlipReader }  from "@/features/teacher/components/magazine-flip-reader"
+import { MagazineTabsClient }  from "@/features/teacher/components/magazine-tabs-client"
+import type { ApiMagazineData, ApiMagazineMessage } from "@/shared/types/api"
 
 const TABS = [
-  { key: "posts", label: "المنشورات" },
-  { key: "courses", label: "الكورسات والدروس 🎬" },
-  { key: "ranking", label: "الترتيب" },
-  { key: "members", label: "الأعضاء" },
+  { key: "posts",    label: "المنشورات"            },
+  { key: "magazine", label: "المجلة 📖"             },
+  { key: "courses",  label: "الكورسات والدروس 🎬"  },
+  { key: "ranking",  label: "الترتيب"              },
+  { key: "members",  label: "الأعضاء"              },
 ]
 const MEDALS = ["🥇", "🥈", "🥉"]
 
@@ -412,6 +416,30 @@ export function StudentGroupClient({
 }: StudentGroupClientProps) {
   const [activeTab, setActiveTab] = useState("posts")
 
+  // Magazine state — loaded lazily when the tab is first opened
+  const [magazineData,     setMagazineData]     = useState<ApiMagazineData | null>(null)
+  const [magazineMessages, setMagazineMessages] = useState<ApiMagazineMessage[]>([])
+  const [magazineLoading,  setMagazineLoading]  = useState(false)
+  const [magazineErr,      setMagazineErr]      = useState("")
+
+  const loadMagazine = async (gid: string) => {
+    if (magazineLoading) return
+    setMagazineLoading(true)
+    setMagazineErr("")
+    try {
+      const [mag, msgs] = await Promise.all([
+        clientFetch<ApiMagazineData>(`/api/groups/${gid}/magazine`),
+        clientFetch<ApiMagazineMessage[]>(`/api/groups/${gid}/magazine/chat?limit=50`),
+      ])
+      setMagazineData(mag)
+      setMagazineMessages(Array.isArray(msgs) ? msgs : [])
+    } catch (e: unknown) {
+      setMagazineErr((e as Error).message ?? "تعذّر تحميل المجلة")
+    } finally {
+      setMagazineLoading(false)
+    }
+  }
+
   const { data: me } = useStudentMe({ initialData: initialUser ?? undefined })
   const currentUserId = me?._id ?? me?.id ?? ""
 
@@ -449,6 +477,13 @@ export function StudentGroupClient({
   const { data: postsData, isLoading: pLoading } = useGroupPosts(groupId, {
     initialData: initialPosts ?? undefined,
   })
+
+  const handleTabChange = (key: string) => {
+    setActiveTab(key)
+    if (key === "magazine" && groupId && !magazineData && !magazineLoading) {
+      loadMagazine(groupId)
+    }
+  }
   const { data: rankingData, isLoading: rLoading } = useGroupRanking(
     groupId,
     now.getMonth() + 1,
@@ -540,7 +575,7 @@ export function StudentGroupClient({
           {TABS.map((t) => (
             <button
               key={t.key}
-              onClick={() => setActiveTab(t.key)}
+              onClick={() => handleTabChange(t.key)}
               className={cn(
                 "shrink-0 rounded-xl px-4 py-2 text-xs font-medium transition-all",
                 activeTab === t.key

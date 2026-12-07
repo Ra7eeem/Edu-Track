@@ -35,18 +35,22 @@ import {
   type ApiJoinRequest,
   type ApiPost,
   type ApiRankingEntry,
+  ApiMagazineData,
+  ApiMagazineMessage,
 } from "@/shared/types/api"
 import { useGroupStudents, type GroupStudent } from "@/features/teacher/hooks/use-group-students"
 import {
   BarChart3, Bell, BookOpen, CalendarCheck,
   AlertTriangle, CheckCircle2, Clock, ClipboardList, Flame, Gift, Heart,
-  ListTodo, PenLine, Plus, RefreshCcw, RotateCcw, Save, Search, Settings,
+  ListTodo, Newspaper, PenLine, Plus, RefreshCcw, RotateCcw, Save, Search, Settings,
   Trash2, Trophy, Users, X, XCircle, Film,
 } from "lucide-react"
-import { CoursesTab } from "@/features/courses/components/CoursesTab"
+import { CoursesTab }         from "@/features/courses/components/CoursesTab"
+import { MagazineTabsClient } from "@/features/teacher/components/magazine-tabs-client"
 import Link from "next/link"
 import { useMemo, useState, useTransition } from "react"
 import { useQueryClient } from "@tanstack/react-query"
+import { clientFetch } from "@/shared/lib/api-client"
 
 const TABS = [
   { key: "overview",      label: "نظرة عامة",        icon: BarChart3     },
@@ -666,6 +670,30 @@ export function GroupManageClient({
   const [isPending,    startTransition] = useTransition()
   const qc = useQueryClient()
 
+  // Magazine state — loaded lazily when the tab is first opened
+  const [magazineData,     setMagazineData]     = useState<ApiMagazineData | null>(null)
+  const [magazineMessages, setMagazineMessages] = useState<ApiMagazineMessage[]>([])
+  const [magazineLoading,  setMagazineLoading]  = useState(false)
+  const [magazineErr,      setMagazineErr]      = useState("")
+
+  const loadMagazine = async () => {
+    if (magazineData || magazineLoading) return
+    setMagazineLoading(true)
+    setMagazineErr("")
+    try {
+      const [mag, msgs] = await Promise.all([
+        clientFetch<ApiMagazineData>(`/api/groups/${id}/magazine`),
+        clientFetch<ApiMagazineMessage[]>(`/api/groups/${id}/magazine/chat?limit=50`),
+      ])
+      setMagazineData(mag)
+      setMagazineMessages(Array.isArray(msgs) ? msgs : [])
+    } catch (e: unknown) {
+      setMagazineErr((e as Error).message ?? "تعذّر تحميل المجلة")
+    } finally {
+      setMagazineLoading(false)
+    }
+  }
+
   const { data: groupDetails, isLoading: gLoading } = useGroupDetails(id, { initialData: initialGroup })
   const group = groupDetails?.group ?? null
 
@@ -676,6 +704,11 @@ export function GroupManageClient({
   const authorName = userName || "المدرس"
 
   const unread = 0
+
+  const handleTabChange = (key: string) => {
+    setTab(key)
+    if (key === "magazine") loadMagazine()
+  }
 
   const handleRemove = (studentId: string) => {
     if (!deleteTarget) return
@@ -787,7 +820,7 @@ export function GroupManageClient({
         <div className="mx-auto max-w-5xl overflow-x-auto px-4 py-2 sm:px-6">
           <div className="flex gap-1">
             {TABS.map(t => (
-              <button key={t.key} onClick={() => setTab(t.key)}
+              <button key={t.key} onClick={() => handleTabChange(t.key)}
                 className={cn("flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium transition-all",
                   tab===t.key ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
                 <t.icon className="size-3.5"/>{t.label}
@@ -880,7 +913,7 @@ export function GroupManageClient({
                       <span className="text-sm font-semibold">{a.label}</span>
                     </Link>
                   ) : (
-                    <button key={a.label} onClick={() => setTab(a.tab!)}
+                    <button key={a.label} onClick={() => handleTabChange(a.tab!)}
                       className={`flex items-center gap-2.5 rounded-2xl bg-gradient-to-r ${a.color} p-4 text-white shadow-sm hover:opacity-90 transition-opacity`}>
                       <a.icon className="size-4 shrink-0"/>
                       <span className="text-sm font-semibold">{a.label}</span>
