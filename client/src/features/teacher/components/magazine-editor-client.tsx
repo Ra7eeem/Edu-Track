@@ -173,34 +173,37 @@ function BlockPreview({ block }: { block: ApiMagazineBlock }) {
   if (block.kind === "text") {
     const fontSize = block.fontSize ?? 16
     const style = { fontSize: `${fontSize}px` }
+    const width = block.width ?? 100
 
     return (
-      <div className={cn("space-y-2", alignClass)}>
-        {block.title && (
-          <p className="font-display text-lg font-bold leading-snug">
-            {block.title}
-          </p>
-        )}
-        {block.textStyle === "heading" ? (
-          <p className="font-display font-bold leading-snug" style={style}>
-            {block.content}
-          </p>
-        ) : block.textStyle === "quote" ? (
-          <blockquote
-            className="border-s-4 border-current/30 ps-4 italic leading-relaxed"
-            style={style}
-          >
-            {block.content}
-          </blockquote>
-        ) : block.textStyle === "caption" ? (
-          <p className="opacity-70 leading-relaxed" style={style}>
-            {block.content}
-          </p>
-        ) : (
-          <p className="whitespace-pre-wrap leading-relaxed" style={style}>
-            {block.content}
-          </p>
-        )}
+      <div className={cn("flex w-full", justifyClass)}>
+        <div className={cn("space-y-2", alignClass)} style={{ width: `${width}%` }}>
+          {block.title && (
+            <p className="font-display text-lg font-bold leading-snug">
+              {block.title}
+            </p>
+          )}
+          {block.textStyle === "heading" ? (
+            <p className="font-display font-bold leading-snug" style={style}>
+              {block.content}
+            </p>
+          ) : block.textStyle === "quote" ? (
+            <blockquote
+              className="border-s-4 border-current/30 ps-4 italic leading-relaxed"
+              style={style}
+            >
+              {block.content}
+            </blockquote>
+          ) : block.textStyle === "caption" ? (
+            <p className="opacity-70 leading-relaxed" style={style}>
+              {block.content}
+            </p>
+          ) : (
+            <p className="whitespace-pre-wrap leading-relaxed" style={style}>
+              {block.content}
+            </p>
+          )}
+        </div>
       </div>
     )
   }
@@ -285,11 +288,12 @@ function AddBlockPanel({
   const [fontSize, setFontSize] = useState(16)
   const [align, setAlign]       = useState<ApiBlockAlign>("start")
   const [textStyle, setTextStyle] = useState<ApiBlockTextStyle>("body")
+  const [width, setWidth]       = useState(100)
   const fileRef               = useRef<HTMLInputElement>(null)
 
   const reset = () => {
     setMode("pick"); setErr(""); setTitle(""); setContent(""); setAlt(""); setYtUrl("")
-    setFontSize(16); setAlign("start"); setTextStyle("body")
+    setFontSize(16); setAlign("start"); setTextStyle("body"); setWidth(100)
   }
 
   const submitText = () => {
@@ -301,6 +305,7 @@ function AddBlockPanel({
         align,
         fontSize,
         textStyle,
+        width,
       })
       if (r.error) setErr(r.error)
       else { reset(); await onDone() }
@@ -316,8 +321,13 @@ function AddBlockPanel({
     fd.append("alt", alt)
     start(async () => {
       const r = await addImageBlockAction(groupId, pageId, fd)
-      if (r.error) setErr(r.error)
-      else { reset(); await onDone() }
+      if (r.error) { setErr(r.error); return }
+      const blockId = r.block?._id
+      if (blockId && (align !== "start" || width !== 100)) {
+        const layout = await updateMediaBlockAction(groupId, blockId, { align, width })
+        if (layout.error) { setErr(layout.error); return }
+      }
+      reset(); await onDone()
     })
   }
 
@@ -325,8 +335,13 @@ function AddBlockPanel({
     if (!ytUrl.trim()) return setErr("رابط YouTube مطلوب")
     start(async () => {
       const r = await addYoutubeVideoBlockAction(groupId, pageId, ytUrl, alt || undefined)
-      if (r.error) setErr(r.error)
-      else { reset(); await onDone() }
+      if (r.error) { setErr(r.error); return }
+      const blockId = r.block?._id
+      if (blockId && (align !== "start" || width !== 100)) {
+        const layout = await updateMediaBlockAction(groupId, blockId, { align, width })
+        if (layout.error) { setErr(layout.error); return }
+      }
+      reset(); await onDone()
     })
   }
 
@@ -338,8 +353,13 @@ function AddBlockPanel({
     if (alt) fd.append("alt", alt)
     start(async () => {
       const r = await addVideoFileBlockAction(groupId, pageId, fd)
-      if (r.error) setErr(r.error)
-      else { reset(); await onDone() }
+      if (r.error) { setErr(r.error); return }
+      const blockId = r.block?._id
+      if (blockId && (align !== "start" || width !== 100)) {
+        const layout = await updateMediaBlockAction(groupId, blockId, { align, width })
+        if (layout.error) { setErr(layout.error); return }
+      }
+      reset(); await onDone()
     })
   }
 
@@ -408,6 +428,14 @@ function AddBlockPanel({
                 </select>
                 <AlignPicker value={align} onChange={setAlign} />
               </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[11px] text-muted-foreground">العرض</span>
+                {WIDTHS.map(w => (
+                  <StyleChip key={w} active={width === w} onClick={() => setWidth(w)}>
+                    {w}%
+                  </StyleChip>
+                ))}
+              </div>
             </>
           )}
 
@@ -451,6 +479,19 @@ function AddBlockPanel({
                 className="h-8 text-sm"
               />
             </>
+          )}
+
+          {mode !== "text" && (
+            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border/50 bg-muted/20 p-2">
+              <span className="text-[11px] text-muted-foreground">العرض</span>
+              {WIDTHS.map(w => (
+                <StyleChip key={w} active={width === w} onClick={() => setWidth(w)}>
+                  {w}%
+                </StyleChip>
+              ))}
+              <span className="mx-1 h-4 w-px bg-border" />
+              <AlignPicker value={align} onChange={setAlign} />
+            </div>
           )}
 
           <div className="flex gap-2">
@@ -545,6 +586,7 @@ function BlockRow({
             align: editAlign,
             fontSize: editFontSize,
             textStyle: editTextStyle,
+            width: editWidth,
           })
         : await updateMediaBlockAction(groupId, block._id, {
             alt: editAlt || null,
@@ -658,6 +700,18 @@ function BlockRow({
                   </select>
                   <AlignPicker value={editAlign} onChange={setEditAlign} />
                 </div>
+                <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-border/50 bg-muted/20 p-2">
+                  <span className="text-[11px] text-muted-foreground">العرض</span>
+                  {WIDTHS.map(width => (
+                    <StyleChip
+                      key={width}
+                      active={editWidth === width}
+                      onClick={() => setEditWidth(width)}
+                    >
+                      {width}%
+                    </StyleChip>
+                  ))}
+                </div>
               </>
             ) : (
               <>
@@ -667,22 +721,20 @@ function BlockRow({
                   placeholder={block.kind === "image" ? "وصف الصورة (alt)" : "وصف الفيديو (اختياري)"}
                   className="h-8 text-sm"
                 />
-                {block.kind === "image" && (
-                  <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border/50 bg-muted/20 p-2">
-                    <span className="text-[11px] text-muted-foreground">العرض</span>
-                    {WIDTHS.map(width => (
-                      <StyleChip
-                        key={width}
-                        active={editWidth === width}
-                        onClick={() => setEditWidth(width)}
-                      >
-                        {width}%
-                      </StyleChip>
-                    ))}
-                    <span className="mx-1 h-4 w-px bg-border" />
-                    <AlignPicker value={editAlign} onChange={setEditAlign} />
-                  </div>
-                )}
+                <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border/50 bg-muted/20 p-2">
+                  <span className="text-[11px] text-muted-foreground">العرض</span>
+                  {WIDTHS.map(width => (
+                    <StyleChip
+                      key={width}
+                      active={editWidth === width}
+                      onClick={() => setEditWidth(width)}
+                    >
+                      {width}%
+                    </StyleChip>
+                  ))}
+                  <span className="mx-1 h-4 w-px bg-border" />
+                  <AlignPicker value={editAlign} onChange={setEditAlign} />
+                </div>
               </>
             )}
 

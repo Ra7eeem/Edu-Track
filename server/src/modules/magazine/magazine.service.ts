@@ -384,6 +384,7 @@ export async function addTextBlock(
     align:     dto.align     ?? "start",
     fontSize:  dto.fontSize  ?? 16,
     textStyle: dto.textStyle ?? "body",
+    width:     dto.width     ?? 100,
   });
 }
 
@@ -554,6 +555,7 @@ export async function updateTextBlock(
   if (dto.align     !== undefined) block.align     = dto.align;
   if (dto.fontSize  !== undefined) block.fontSize  = dto.fontSize;
   if (dto.textStyle !== undefined) block.textStyle = dto.textStyle;
+  if (dto.width     !== undefined) block.width     = dto.width;
   await block.save();
   return block;
 }

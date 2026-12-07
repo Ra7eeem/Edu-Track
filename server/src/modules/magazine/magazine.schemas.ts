@@ -42,6 +42,7 @@ export const createTextBlockSchema = z.object({
   align:     blockAlignSchema.optional(),
   fontSize:  fontSizeSchema.optional(),
   textStyle: blockTextStyleSchema.optional(),
+  width:     widthSchema.optional(),
 });
 
 export const createVideoBlockSchema = z.object({
@@ -69,6 +70,7 @@ export const updateTextBlockSchema = z.object({
   align:     blockAlignSchema.optional(),
   fontSize:  fontSizeSchema.optional(),
   textStyle: blockTextStyleSchema.optional(),
+  width:     widthSchema.optional(),
 });
 
 export const updateVideoBlockSchema = z.object({

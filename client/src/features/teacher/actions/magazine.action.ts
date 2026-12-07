@@ -214,6 +214,7 @@ const blockStyleSchema = {
   align:     z.enum(["start", "center", "end"]).optional(),
   fontSize:  z.number().int().min(12).max(48).optional(),
   textStyle: z.enum(["body", "heading", "quote", "caption"]).optional(),
+  width:     z.number().int().min(25).max(100).optional(),
 }
 
 const textBlockSchema = z.object({
@@ -231,6 +232,7 @@ export async function addTextBlockAction(
     align?: ApiBlockAlign
     fontSize?: number
     textStyle?: ApiBlockTextStyle
+    width?: number
   }
 ): Promise<MagazineActionState & { block?: ApiMagazineBlock }> {
   const parsed = textBlockSchema.safeParse(dto)
@@ -363,6 +365,7 @@ export async function updateTextBlockAction(
     align?: ApiBlockAlign
     fontSize?: number
     textStyle?: ApiBlockTextStyle
+    width?: number
   }
 ): Promise<MagazineActionState & { block?: ApiMagazineBlock }> {
   const parsed = updateTextBlockSchema.safeParse(dto)

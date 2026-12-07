@@ -1,7 +1,7 @@
 "use client"
 
 import {
-  useCallback, useEffect, useMemo, useState, useTransition,
+  useCallback, useEffect, useMemo, useRef, useState, useTransition,
 } from "react"
 import Image from "next/image"
 import {
@@ -130,7 +130,7 @@ function RuledLines({ color }: { color: string }) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Block renderer — honours per-block layout controls
+// Block renderer — layout-aware
 // ─────────────────────────────────────────────────────────────────────────────
 
 function BlockView({ block, muted }: { block: ApiMagazineBlock; muted: string }) {
@@ -145,36 +145,34 @@ function BlockView({ block, muted }: { block: ApiMagazineBlock; muted: string })
 
   if (block.kind === "text") {
     return (
-      <div className={cn("space-y-2", textAlign)}>
-        {block.title && (
-          <h4 className="font-display text-xl font-bold leading-snug">
-            {block.title}
-          </h4>
-        )}
-
-        {textStyle === "heading" ? (
-          <p className="font-display font-bold leading-snug" style={style}>
-            {block.content}
-          </p>
-        ) : textStyle === "quote" ? (
-          <blockquote className="relative border-s-4 border-current/25 ps-5">
-            <Quote
-              aria-hidden
-              className="absolute -top-1 start-1 size-4 opacity-30"
-            />
-            <p className="italic leading-relaxed" style={style}>
+      <div className={cn("flex w-full", justify)}>
+        <div className={cn("space-y-2", textAlign)} style={{ width: `${width}%` }}>
+          {block.title && (
+            <h4 className="font-display text-xl font-bold leading-snug sm:text-2xl">
+              {block.title}
+            </h4>
+          )}
+          {textStyle === "heading" ? (
+            <p className="font-display font-bold leading-snug" style={style}>
               {block.content}
             </p>
-          </blockquote>
-        ) : textStyle === "caption" ? (
-          <p className={cn("leading-relaxed", muted)} style={style}>
-            {block.content}
-          </p>
-        ) : (
-          <p className="whitespace-pre-wrap leading-relaxed" style={style}>
-            {block.content}
-          </p>
-        )}
+          ) : textStyle === "quote" ? (
+            <blockquote className="relative border-s-4 border-current/25 ps-5">
+              <Quote aria-hidden className="absolute -top-1 start-1 size-4 opacity-30" />
+              <p className="italic leading-relaxed" style={style}>
+                {block.content}
+              </p>
+            </blockquote>
+          ) : textStyle === "caption" ? (
+            <p className={cn("leading-relaxed", muted)} style={style}>
+              {block.content}
+            </p>
+          ) : (
+            <p className="whitespace-pre-wrap leading-relaxed" style={style}>
+              {block.content}
+            </p>
+          )}
+        </div>
       </div>
     )
   }
@@ -183,20 +181,20 @@ function BlockView({ block, muted }: { block: ApiMagazineBlock; muted: string })
     return (
       <figure className={cn("flex w-full flex-col gap-2", alignItems)}>
         <div
-          className="relative w-full overflow-hidden rounded-xl border border-current/10 shadow-sm"
+          className="relative w-full overflow-hidden rounded-xl border border-current/10 bg-black/5 shadow-sm"
           style={{ maxWidth: `${width}%` }}
         >
           <Image
             src={block.publicUrl}
             alt={block.alt ?? "صورة من المجلة"}
-            width={960}
-            height={640}
-            sizes="(max-width: 768px) 100vw, 50vw"
+            width={1200}
+            height={900}
+            sizes="(max-width: 640px) 92vw, 720px"
             className="h-auto w-full object-cover"
           />
         </div>
         {block.alt && (
-          <figcaption className={cn("max-w-prose text-center text-xs", muted)}>
+          <figcaption className={cn("max-w-prose text-center text-xs sm:text-start", muted)}>
             {block.alt}
           </figcaption>
         )}
@@ -208,7 +206,7 @@ function BlockView({ block, muted }: { block: ApiMagazineBlock; muted: string })
     return (
       <div className={cn("flex w-full", justify)}>
         <div
-          className="w-full overflow-hidden rounded-xl bg-black shadow-sm"
+          className="w-full overflow-hidden rounded-xl bg-black shadow-sm ring-1 ring-black/10"
           style={{ maxWidth: `${width}%` }}
         >
           {block.youtubeUrl ? (
@@ -225,11 +223,17 @@ function BlockView({ block, muted }: { block: ApiMagazineBlock; muted: string })
             <video
               src={block.publicUrl}
               controls
-              className="w-full bg-black"
+              playsInline
+              className="aspect-video w-full bg-black object-contain"
               aria-label={block.alt ?? "فيديو من المجلة"}
             />
           ) : null}
         </div>
+        {block.alt && block.kind === "video" && (
+          <p className={cn("mt-1.5 w-full text-center text-xs", muted, justify)}>
+            {block.alt}
+          </p>
+        )}
       </div>
     )
   }
@@ -238,11 +242,12 @@ function BlockView({ block, muted }: { block: ApiMagazineBlock; muted: string })
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Page surface
+// Page surface (real magazine page)
 // ─────────────────────────────────────────────────────────────────────────────
 
 function PageSurface({
-  page, cover = false,
+  page,
+  cover = false,
 }: {
   page:  ApiMagazinePage
   cover?: boolean
@@ -256,33 +261,44 @@ function PageSurface({
   return (
     <article
       className={cn(
-        "relative flex h-full min-h-[520px] flex-col overflow-hidden",
-        theme.shell
+        "relative flex h-full min-h-[min(78vh,820px)] flex-col overflow-hidden rounded-[4px] bg-clip-padding",
+        "border",
+        theme.shell,
+        "magazine-page-shadow"
       )}
       aria-label={page.title ?? `صفحة ${page.order}`}
     >
-      {theme.lines && <RuledLines color={theme.lines} />}
-
-      {/* Inner margin line, like a notebook */}
+      {/* Paper texture overlay */}
       <div
         aria-hidden
-        className={cn("pointer-events-none absolute inset-y-0 start-8 w-px", theme.rule)}
+        className="pointer-events-none absolute inset-0 opacity-[0.04] mix-blend-multiply dark:opacity-[0.06]"
+        style={{
+          backgroundImage:
+            "url(\"data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E\")",
+        }}
+      />
+      {theme.lines && <RuledLines color={theme.lines} />}
+
+      {/* Notebook margin */}
+      <div
+        aria-hidden
+        className={cn("pointer-events-none absolute inset-y-0 start-7 w-px opacity-90 sm:start-9", theme.rule)}
       />
 
       <header
         className={cn(
-          "relative px-6 pb-4 pt-6 sm:px-9",
-          cover ? "pt-10 sm:pt-14" : "",
+          "relative px-6 pb-4 pt-6 sm:px-11 sm:pt-8",
+          cover ? "sm:pt-12" : "",
           "border-b",
           theme.rule
         )}
       >
         <div className="flex items-center justify-between gap-3">
-          <span className={cn("text-[10px] font-semibold uppercase tracking-[0.32em]", theme.muted)}>
+          <span className={cn("text-[10px] font-semibold uppercase tracking-[0.28em]", theme.muted)}>
             {cover ? "الغلاف" : `صفحة ${page.order}`}
           </span>
           {cover && (
-            <span className={cn("flex items-center gap-1 text-[10px] font-semibold", theme.ornament)}>
+            <span className={cn("flex items-center gap-1 text-[10px] font-semibold tracking-wide", theme.ornament)}>
               <Sparkles className="size-3.5" />
               مجلة المجموعة
             </span>
@@ -292,31 +308,29 @@ function PageSurface({
         {page.title && (
           <h3
             className={cn(
-              "mt-2 font-display font-bold leading-tight",
-              cover ? "text-3xl sm:text-5xl" : "text-2xl sm:text-3xl"
+              "mt-3 font-display font-bold leading-[1.15] tracking-tight",
+              cover ? "text-3xl sm:text-5xl md:text-6xl" : "text-2xl sm:text-4xl"
             )}
           >
             {page.title}
           </h3>
         )}
         {page.subtitle && (
-          <p className={cn("mt-2 max-w-prose text-sm leading-relaxed sm:text-base", theme.muted)}>
+          <p className={cn("mt-3 max-w-prose text-sm leading-relaxed sm:text-base", theme.muted)}>
             {page.subtitle}
           </p>
         )}
-        {cover && (
-          <div className={cn("mt-5 h-1 w-16 rounded-full", "bg-current opacity-20")} />
-        )}
+        {cover && <div className="mt-6 h-1 w-20 rounded-full bg-current opacity-25" />}
       </header>
 
-      <div className="relative flex-1 overflow-y-auto px-6 py-5 sm:px-9 sm:py-6">
+      <div className="relative flex-1 overflow-y-auto px-6 py-6 sm:px-11 sm:py-8">
         {blocks.length === 0 ? (
-          <div className={cn("flex h-48 flex-col items-center justify-center gap-2 text-center", theme.muted)}>
-            <BookOpen className="size-7 opacity-40" />
+          <div className={cn("flex h-56 flex-col items-center justify-center gap-2 text-center", theme.muted)}>
+            <BookOpen className="size-9 opacity-35" />
             <p className="text-sm">هذه الصفحة فارغة</p>
           </div>
         ) : (
-          <div className="space-y-6">
+          <div className="space-y-8 sm:space-y-10">
             {blocks.map((block) => (
               <BlockView key={block._id} block={block} muted={theme.muted} />
             ))}
@@ -326,7 +340,7 @@ function PageSurface({
 
       <footer
         className={cn(
-          "relative flex items-center justify-between border-t px-6 py-3 text-[11px] sm:px-9",
+          "relative flex items-center justify-between border-t px-6 py-3 text-[10px] tracking-wider sm:px-11",
           theme.rule,
           theme.muted
         )}
@@ -339,7 +353,7 @@ function PageSurface({
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Likes + comments for the active page
+// Likes + comments (per page)
 // ─────────────────────────────────────────────────────────────────────────────
 
 function SocialBar({
@@ -363,12 +377,6 @@ function SocialBar({
   const [text, setText]             = useState("")
   const [likePending, startLike]    = useTransition()
   const [commentPending, startAdd]  = useTransition()
-
-  // Keep local social state in sync when the server sends fresh counters.
-  useEffect(() => {
-    setLiked(page.isLiked ?? false)
-    setLikeCount(page.likeCount ?? 0)
-  }, [page._id, page.isLiked, page.likeCount])
 
   const loadComments = useCallback(async () => {
     setLoading(true)
@@ -435,7 +443,7 @@ function SocialBar({
   const count = comments?.length ?? page.commentCount ?? 0
 
   return (
-    <div className="mx-auto mt-4 w-full max-w-4xl overflow-hidden rounded-2xl border border-border/60 bg-card shadow-sm">
+    <div className="mx-auto mt-5 w-full max-w-3xl overflow-hidden rounded-2xl border border-border/60 bg-card/95 shadow-sm backdrop-blur-sm">
       <div className="flex flex-wrap items-center gap-2 px-3 py-2.5 sm:px-4">
         <button
           type="button"
@@ -456,7 +464,6 @@ function SocialBar({
           }
           {likeCount} إعجاب
         </button>
-
         <button
           type="button"
           onClick={togglePanel}
@@ -471,8 +478,7 @@ function SocialBar({
           <MessageCircle className="size-3.5" />
           {count} تعليق
         </button>
-
-        <span className="ms-auto hidden text-[11px] text-muted-foreground sm:block">
+        <span className="ms-auto text-[11px] text-muted-foreground">
           صفحة {page.order}
         </span>
       </div>
@@ -485,7 +491,6 @@ function SocialBar({
 
       {open && (
         <div className="border-t border-border/50 px-3 py-3 sm:px-4">
-          {/* Composer */}
           <div className="flex items-end gap-2">
             <textarea
               value={text}
@@ -515,7 +520,6 @@ function SocialBar({
             </button>
           </div>
 
-          {/* List */}
           <div className="mt-3">
             {loading && (
               <div className="space-y-2">
@@ -524,7 +528,6 @@ function SocialBar({
                 ))}
               </div>
             )}
-
             {!loading && loadErr && (
               <div className="flex items-center justify-between gap-2 rounded-xl bg-destructive/10 px-3 py-2 text-xs text-destructive">
                 <span>{loadErr}</span>
@@ -537,13 +540,11 @@ function SocialBar({
                 </button>
               </div>
             )}
-
             {!loading && !loadErr && comments && comments.length === 0 && (
               <p className="py-3 text-center text-xs text-muted-foreground">
                 لا توجد تعليقات بعد — كن أول من يعلق على هذه الصفحة.
               </p>
             )}
-
             {!loading && !loadErr && comments && comments.length > 0 && (
               <ul className="max-h-72 space-y-3 overflow-y-auto pe-1">
                 {comments.map((comment) => {
@@ -592,7 +593,7 @@ function SocialBar({
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Props + main reader
+// Reader
 // ─────────────────────────────────────────────────────────────────────────────
 
 interface Props {
@@ -610,57 +611,68 @@ export function MagazineFlipReader({
   currentUserId = "",
   canModerate = false,
 }: Props) {
-  const [isWide, setIsWide]         = useState(false)
-  const [start, setStart]           = useState(0)
-  const [direction, setDirection]   = useState<"next" | "prev" | null>(null)
+  const [index, setIndex] = useState(0)
+  const [animating, setAnimating] = useState<"next" | "prev" | null>(null)
+  const [displayIndex, setDisplayIndex] = useState(0)
+  const flipTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  // Two-page spread on tablet/desktop, single page on phones.
-  useEffect(() => {
-    const media = window.matchMedia("(min-width: 768px)")
-    setIsWide(media.matches)
-    const handler = (event: MediaQueryListEvent) => setIsWide(event.matches)
-    media.addEventListener("change", handler)
-    return () => media.removeEventListener("change", handler)
+  const maxIndex = Math.max(0, pages.length - 1)
+  const safeIndex = Math.min(index, maxIndex)
+  const safeDisplayIndex = Math.min(displayIndex, maxIndex)
+
+  // Adjust state when pages are removed during render (React-recommended
+  // alternative to a clamping effect).
+  const [prevMaxIndex, setPrevMaxIndex] = useState(maxIndex)
+  if (maxIndex !== prevMaxIndex) {
+    setPrevMaxIndex(maxIndex)
+    if (index > maxIndex) setIndex(maxIndex)
+    if (displayIndex > maxIndex) setDisplayIndex(maxIndex)
+  }
+
+  useEffect(() => () => {
+    if (flipTimer.current) clearTimeout(flipTimer.current)
   }, [])
-
-  const step     = isWide ? 2 : 1
-  const maxStart = Math.max(0, pages.length - step)
-  const safeStart = Math.min(start, maxStart)
-
-  const coverOnly = isWide && safeStart === 0 && pages[0]?.isCover === true
-  const visiblePages = coverOnly
-    ? pages.slice(0, 1)
-    : pages.slice(safeStart, safeStart + step)
-
-  // Clamp when pages are added/removed.
-  useEffect(() => {
-    if (start > maxStart) setStart(maxStart)
-  }, [start, maxStart])
 
   const goTo = useCallback(
     (target: number) => {
-      const next = Math.max(0, Math.min(target, maxStart))
-      setDirection(next > start ? "next" : "prev")
-      setStart(next)
+      const next = Math.max(0, Math.min(target, maxIndex))
+      if (next === safeIndex || animating) return
+      const dir = next > safeIndex ? "next" : "prev"
+
+      if (typeof window !== "undefined" &&
+          window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        setIndex(next)
+        setDisplayIndex(next)
+        return
+      }
+
+      setAnimating(dir)
+      if (flipTimer.current) clearTimeout(flipTimer.current)
+      flipTimer.current = setTimeout(() => {
+        setIndex(next)
+        setDisplayIndex(next)
+        setAnimating(null)
+        flipTimer.current = null
+      }, 470)
     },
-    [maxStart, start]
+    [safeIndex, maxIndex, animating]
   )
 
   const goNext = useCallback(() => {
-    const increment = coverOnly ? 1 : step
-    goTo(Math.min(safeStart + increment, maxStart))
-  }, [coverOnly, goTo, maxStart, safeStart, step])
+    if (safeIndex >= maxIndex || animating) return
+    goTo(safeIndex + 1)
+  }, [goTo, safeIndex, maxIndex, animating])
 
   const goPrev = useCallback(() => {
-    goTo(Math.max(0, safeStart - step))
-  }, [goTo, safeStart, step])
+    if (safeIndex <= 0 || animating) return
+    goTo(safeIndex - 1)
+  }, [goTo, safeIndex, animating])
 
-  // Keyboard navigation. In RTL, ArrowLeft advances.
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null
       if (target && ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)) return
-      if (event.key === "ArrowLeft")  goNext()
+      if (event.key === "ArrowLeft") goNext()
       if (event.key === "ArrowRight") goPrev()
     }
     window.addEventListener("keydown", handler)
@@ -669,160 +681,153 @@ export function MagazineFlipReader({
 
   if (pages.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center gap-3 py-20 text-muted-foreground">
-        <BookOpen className="size-10 opacity-30" />
-        <p className="text-sm">لا توجد صفحات بعد</p>
+      <div className="flex flex-col items-center justify-center gap-3 py-24 text-muted-foreground">
+        <BookOpen className="size-12 opacity-30" />
+        <p className="text-sm font-medium">لا توجد صفحات بعد</p>
+        <p className="text-xs text-muted-foreground/80">أضف صفحات من وضع المحرر</p>
       </div>
     )
   }
 
-  const activePage = visiblePages[0]
-  const turnClass = direction === "next"
-    ? "magazine-turn-next"
-    : direction === "prev"
-      ? "magazine-turn-prev"
-      : ""
+  const page = pages[safeDisplayIndex] ?? pages[0]
+  const isFlipping = animating !== null
+
+  const targetIndex =
+    animating === "next"
+      ? Math.min(safeIndex + 1, maxIndex)
+      : animating === "prev"
+        ? Math.max(safeIndex - 1, 0)
+        : safeIndex
+  const basePage = isFlipping
+    ? pages[targetIndex] ?? page
+    : page
+
+  const outClass =
+    animating === "next"
+      ? "magazine-flip-out-next"
+      : animating === "prev"
+        ? "magazine-flip-out-prev"
+        : ""
 
   return (
     <div className="select-none" role="region" aria-label="قارئ المجلة">
-
-      {/* Draft notice */}
       {!isPublished && (
-        <div className="mx-auto mb-4 flex w-full max-w-4xl items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-700 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-400">
-          <EyeOff className="size-3.5" />
-          مسودة — غير منشورة للطلاب
+        <div className="mx-auto mb-4 flex w-full max-w-3xl items-center gap-2 rounded-xl border border-amber-300/90 bg-amber-50 px-3 py-2.5 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+          <EyeOff className="size-4 shrink-0" />
+          مسودة — تظهر للطلاب فقط بعد النشر من لوحة المحرر
         </div>
       )}
 
-      {/* Book frame */}
-      <div className="relative mx-auto w-full max-w-4xl">
-        <div className="relative rounded-[26px] border border-border/70 bg-gradient-to-b from-[#E9DCC0] to-[#D8C6A2] p-2 shadow-[0_30px_70px_-28px_rgba(20,40,30,0.55)] dark:from-[#1C2C29] dark:to-[#0F1F1C] sm:p-3">
+      {/* Magazine spread / single page stage */}
+      <div className="magazine-stage relative mx-auto w-full max-w-5xl px-2 sm:px-4">
+        <div className="magazine-book relative mx-auto max-w-3xl">
+          {/* Stack layers behind the page (like real book pages) */}
           <div
-            key={`${safeStart}-${isWide}-${coverOnly}`}
-            className={cn(
-              "relative grid overflow-hidden rounded-[20px] bg-card",
-              "min-h-[520px]",
-              isWide && !coverOnly ? "grid-cols-2" : "grid-cols-1",
-              turnClass
-            )}
-          >
-            {visiblePages.map((page, index) => (
-              <div
-                key={page._id}
-                className={cn(
-                  "relative min-h-[520px]",
-                  index === 0 ? "" : "hidden md:block",
-                  coverOnly && "mx-auto w-full max-w-2xl"
-                )}
-              >
-                <PageSurface page={page} cover={coverOnly} />
-              </div>
-            ))}
+            aria-hidden
+            className="pointer-events-none absolute -inset-x-4 -bottom-5 top-5 -z-20 rounded-lg bg-[#b8a882]/30 blur-sm dark:bg-black/40"
+          />
+          <div
+            aria-hidden
+            className="pointer-events-none absolute -inset-x-3 -bottom-4 top-4 -z-10 rounded-lg bg-[#d4c4a0]/50 dark:bg-[#1a2a27]/70"
+          />
+          <div
+            aria-hidden
+            className="pointer-events-none absolute -inset-x-2 -bottom-2 top-2 -z-10 rounded-lg bg-[#e8dcc0]/70 dark:bg-[#0f1f1c]/80"
+          />
 
-            {/* Spine */}
-            {isWide && !coverOnly && (
-              <>
+          <div className="relative overflow-visible rounded-lg bg-transparent">
+            <div className="relative">
+              <PageSurface page={basePage} cover={basePage.isCover ?? false} />
+
+              {/* The current page lifts and turns away to reveal the next page. */}
+              {isFlipping && (
                 <div
-                  aria-hidden
-                  className="pointer-events-none absolute inset-y-0 left-1/2 w-10 -translate-x-1/2 bg-gradient-to-r from-transparent via-black/10 to-transparent"
-                />
-                <div
-                  aria-hidden
-                  className="pointer-events-none absolute inset-y-3 left-1/2 w-px -translate-x-1/2 bg-black/20"
-                />
-              </>
-            )}
-            {!isWide && (
-              <div
-                aria-hidden
-                className="pointer-events-none absolute inset-y-0 start-0 w-5 bg-gradient-to-r from-black/10 to-transparent"
-              />
-            )}
+                  className={cn(
+                    "absolute inset-0 z-10 overflow-hidden rounded-lg",
+                    outClass
+                  )}
+                >
+                  <PageSurface page={page} cover={page.isCover ?? false} />
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Navigation */}
-      <div className="mx-auto mt-5 flex w-full max-w-4xl items-center justify-between gap-3">
+      {/* Controls */}
+      <div className="mx-auto mt-8 flex w-full max-w-3xl flex-wrap items-center justify-between gap-4 px-2">
         <button
           type="button"
           onClick={goPrev}
-          disabled={safeStart === 0}
+          disabled={safeIndex <= 0 || isFlipping}
           aria-label="الصفحة السابقة"
           className={cn(
-            "flex items-center gap-1.5 rounded-xl border px-3 py-2 text-sm font-medium transition-all sm:px-4",
-            safeStart === 0
+            "inline-flex min-h-11 items-center gap-2 rounded-full border px-5 py-2.5 text-sm font-semibold transition-all",
+            safeIndex <= 0 || isFlipping
               ? "cursor-not-allowed border-border/30 text-muted-foreground/40"
-              : "border-border/70 bg-card text-foreground shadow-sm hover:bg-muted active:scale-95"
+              : "border-border/80 bg-card text-foreground shadow-sm hover:border-primary/40 hover:bg-muted active:scale-[0.98]"
           )}
         >
-          <ChevronRight className="size-4" />
-          <span className="hidden sm:inline">السابق</span>
+          <ChevronRight className="size-5" />
+          السابق
         </button>
 
-        <div className="flex min-w-0 flex-col items-center gap-2">
-          <span
-            className="text-sm font-bold tabular-nums text-muted-foreground"
-            aria-live="polite"
-          >
-            {safeStart + 1}
-            {visiblePages.length > 1 ? `–${safeStart + visiblePages.length}` : ""}
-            {" "}من {pages.length}
-          </span>
-          <div className="flex max-w-[60vw] flex-wrap justify-center gap-1.5 sm:max-w-none">
-            {pages.map((page, index) => {
-              const active =
-                index >= safeStart && index < safeStart + visiblePages.length
-              return (
-                <button
-                  key={page._id}
-                  type="button"
-                  onClick={() => goTo(index)}
-                  aria-label={`الانتقال إلى صفحة ${page.order}`}
-                  aria-current={active ? "page" : undefined}
-                  title={page.title ?? `صفحة ${page.order}`}
-                  className={cn(
-                    "rounded-full transition-all",
-                    active
-                      ? "h-2 w-5 bg-primary"
-                      : "size-2 bg-border hover:bg-primary/50"
-                  )}
-                />
-              )
-            })}
+        <div className="flex flex-1 flex-col items-center gap-2">
+          <p className="text-xs font-medium tracking-wide text-muted-foreground">
+            الصفحة {safeIndex + 1} من {pages.length}
+          </p>
+          <div className="flex max-w-full flex-wrap justify-center gap-2 px-2">
+            {pages.map((p, i) => (
+              <button
+                key={p._id}
+                type="button"
+                onClick={() => goTo(i)}
+                disabled={isFlipping}
+                aria-label={`الانتقال إلى صفحة ${p.order}`}
+                aria-current={i === safeIndex ? "page" : undefined}
+                title={p.title ?? `صفحة ${p.order}`}
+                className={cn(
+                  "h-2 rounded-full transition-all duration-300",
+                  i === safeIndex
+                    ? "w-8 bg-primary"
+                    : "w-2 bg-border hover:bg-primary/40",
+                  isFlipping && "pointer-events-none opacity-60"
+                )}
+              />
+            ))}
           </div>
         </div>
 
         <button
           type="button"
           onClick={goNext}
-          disabled={safeStart + visiblePages.length >= pages.length}
+          disabled={safeIndex >= maxIndex || isFlipping}
           aria-label="الصفحة التالية"
           className={cn(
-            "flex items-center gap-1.5 rounded-xl border px-3 py-2 text-sm font-medium transition-all sm:px-4",
-            safeStart + visiblePages.length >= pages.length
+            "inline-flex min-h-11 items-center gap-2 rounded-full border px-5 py-2.5 text-sm font-semibold transition-all",
+            safeIndex >= maxIndex || isFlipping
               ? "cursor-not-allowed border-border/30 text-muted-foreground/40"
-              : "border-border/70 bg-card text-foreground shadow-sm hover:bg-muted active:scale-95"
+              : "border-border/80 bg-card text-foreground shadow-sm hover:border-primary/40 hover:bg-muted active:scale-[0.98]"
           )}
         >
-          <span className="hidden sm:inline">التالي</span>
-          <ChevronLeft className="size-4" />
+          التالي
+          <ChevronLeft className="size-5" />
         </button>
       </div>
 
-      {/* Likes + comments for the active page */}
-      {activePage && (
+      {page && (
         <SocialBar
-          key={activePage._id}
+          key={page._id}
           groupId={groupId}
-          page={activePage}
+          page={page}
           currentUserId={currentUserId}
           canModerate={canModerate}
         />
       )}
 
-      <p className="mt-3 text-center text-xs text-muted-foreground/60">
-        استخدم الأسهم للتنقل بين صفحات المجلة
+      <p className="mt-4 text-center text-[11px] text-muted-foreground/70">
+        استخدم أزرار الأسهم في لوحة المفاتيح للتقليب
       </p>
     </div>
   )

@@ -5,11 +5,13 @@ import { getStudentDashboardApi } from "@/features/student/apis/student.api"
 import type { StudentDashboardData } from "@/features/student/types/student"
 import { getSessionData } from "@/shared/lib/session"
 import { resolveId } from "@/shared/types/api"
+import { getMagazineApi } from "@/features/teacher/apis/magazine.api"
 import { DashboardPostsFeed } from "./posts-feed"
 import { StudentTeamCard } from "@/features/student/components/student-team-card"
 import { StudentTaskBar } from "@/features/student/components/student-task-bar"
 import { StudentDashboardHighlights } from "@/features/student/components/student-dashboard-highlights"
-import { ArrowLeft, CalendarCheck, Trophy, XCircle } from "lucide-react"
+import { ArrowLeft, BookOpen, CalendarCheck, Trophy, XCircle } from "lucide-react"
+import Image from "next/image"
 import Link from "next/link"
 
 export default async function StudentDashboard() {
@@ -30,6 +32,30 @@ export default async function StudentDashboard() {
   const rankData   = data?.rank       ?? null
   const currentStudentId = data?.student ? resolveId(data.student) : (session?.userId ?? "")
   const classroomId = firstGroup ? resolveId(firstGroup) : null
+
+  let magazinePreview: {
+    hasPages: boolean
+    coverUrl?: string | null
+    coverTitle?: string | null
+    pageCount: number
+  } | null = null
+  if (classroomId) {
+    try {
+      const mag = await getMagazineApi(classroomId)
+      if (mag.magazine.isPublished || mag.isEditor) {
+        const previewPage = mag.pages[0]
+        const coverImage = previewPage?.blocks.find((b) => b.kind === "image" && b.publicUrl)
+        magazinePreview = {
+          hasPages: mag.pages.length > 0,
+          coverUrl: coverImage?.publicUrl ?? null,
+          coverTitle: previewPage?.title ?? (mag.pages.length > 0 ? "المجلة" : null),
+          pageCount: mag.pages.length,
+        }
+      }
+    } catch {
+      // ignore magazine preview failures
+    }
+  }
 
   return (
     <div className="flex flex-col font-sans">
@@ -101,6 +127,65 @@ export default async function StudentDashboard() {
             );
           })}
         </div>
+
+        {/* Magazine preview */}
+        {magazinePreview && magazinePreview.hasPages && (
+          <section
+            aria-labelledby="magazine-preview-title"
+            className="overflow-hidden rounded-[18px] border border-border/70 bg-card shadow-sm"
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-border/50 px-4 py-4 sm:px-5">
+              <div className="min-w-0">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-accent">
+                  المجلة
+                </p>
+                <h2
+                  id="magazine-preview-title"
+                  className="mt-1 truncate font-display text-lg font-bold text-heading sm:text-xl"
+                >
+                  {magazinePreview.coverTitle ?? "مجلة المجموعة"}
+                </h2>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {magazinePreview.pageCount} صفحة متاحة للقراءة
+                </p>
+              </div>
+              <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
+                <BookOpen className="size-5" />
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:px-5 sm:pb-5">
+              <div className="relative h-44 w-full shrink-0 overflow-hidden rounded-2xl border border-border/60 bg-muted sm:h-36 sm:w-56">
+                {magazinePreview.coverUrl ? (
+                  <Image
+                    src={magazinePreview.coverUrl}
+                    alt="غلاف المجلة"
+                    fill
+                    sizes="(max-width: 640px) 100vw, 224px"
+                    className="object-cover"
+                  />
+                ) : (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-primary/10 via-card to-accent/15 text-muted-foreground">
+                    <BookOpen className="size-8 opacity-40" />
+                    <span className="text-xs">فتح المجلة</span>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex-1 space-y-3">
+                <p className="text-sm leading-relaxed text-foreground/80">
+                  تصفّح أحدث صفحات المجلة، وأضف إعجابك وتعليقاتك على الصفحات.
+                </p>
+                <Button className="gap-2 font-bold" asChild>
+                  <Link href="/student/group/magazine">
+                    <BookOpen className="size-4" />
+                    افتح المجلة
+                  </Link>
+                </Button>
+              </div>
+            </div>
+          </section>
+        )}
 
         {/* Gamified Team & Rank Card */}
         <StudentTeamCard classroomId={firstGroup ? resolveId(firstGroup) : null} />
