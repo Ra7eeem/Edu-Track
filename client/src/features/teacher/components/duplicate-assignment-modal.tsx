@@ -60,7 +60,7 @@ export function DuplicateAssignmentModal({
       if ("error" in res && res.error) {
         throw new Error(res.error)
       }
-      return res.data
+      return "data" in res ? res.data : undefined
     },
     onSuccess: (data) => {
       setSuccess(true)
@@ -177,12 +177,13 @@ export function DuplicateAssignmentModal({
                   {availableGroups.map((g) => {
                     const gid = resolveId(g as { _id?: string; id?: string })
                     const stageName =
-                      typeof g.academicStage === "object" && g.academicStage
-                        ? (g.academicStage as { name?: string }).name
-                        : g.grade || ""
+                      typeof (g as Record<string, unknown>).academicStage === "object" && (g as Record<string, unknown>).academicStage
+                        ? ((g as Record<string, unknown>).academicStage as { name?: string }).name
+                        : (g as Record<string, unknown>).grade as string | undefined || ""
+                    const subject = (g as Record<string, unknown>).subject as string | undefined
                     return (
                       <option key={gid} value={gid}>
-                        {g.name} {stageName ? `(${stageName})` : ""} {g.subject ? `- ${g.subject}` : ""}
+                        {g.name} {stageName ? `(${stageName})` : ""} {subject ? `- ${subject}` : ""}
                       </option>
                     )
                   })}

@@ -1,6 +1,6 @@
 // Mi'raj Service Worker — caches attendance + register pages for offline use
-const CACHE_NAME = "mearaj-v1"
-const RUNTIME    = "mearaj-runtime-v1"
+const CACHE_NAME = "mearaj-v2"
+const RUNTIME    = "mearaj-runtime-v2"
 
 // ── Install ────────────────────────────────────────────────────────────────────
 self.addEventListener("install", () => {

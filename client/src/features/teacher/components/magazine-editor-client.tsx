@@ -2,7 +2,6 @@
 
 import { useState, useTransition, useRef } from "react"
 import Image from "next/image"
-import { useRouter } from "next/navigation"
 import {
   Plus, Trash2, ChevronUp, ChevronDown, Eye, EyeOff,
   FileText, ImageIcon, Video, Users, CheckCircle2,
@@ -36,9 +35,10 @@ import {
 
 interface Props {
   groupId:        string
-  initialData:    ApiMagazineData
+  data:           ApiMagazineData
   groupStudents:  Pick<ApiUser, "_id" | "id" | "name" | "avatarUrl">[]
   isTeacher:      boolean
+  onRefresh:      () => Promise<void>
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -127,7 +127,7 @@ function AddBlockPanel({
 }: {
   groupId: string
   pageId:  string
-  onDone:  () => void
+  onDone:  () => Promise<void>
 }) {
   const [mode, setMode]       = useState<"pick" | "text" | "image" | "youtube" | "video">("pick")
   const [pending, start]      = useTransition()
@@ -147,7 +147,7 @@ function AddBlockPanel({
     start(async () => {
       const r = await addTextBlockAction(groupId, pageId, { title: title || undefined, content })
       if (r.error) setErr(r.error)
-      else { reset(); onDone() }
+      else { reset(); await onDone() }
     })
   }
 
@@ -161,7 +161,7 @@ function AddBlockPanel({
     start(async () => {
       const r = await addImageBlockAction(groupId, pageId, fd)
       if (r.error) setErr(r.error)
-      else { reset(); onDone() }
+      else { reset(); await onDone() }
     })
   }
 
@@ -170,7 +170,7 @@ function AddBlockPanel({
     start(async () => {
       const r = await addYoutubeVideoBlockAction(groupId, pageId, ytUrl, alt || undefined)
       if (r.error) setErr(r.error)
-      else { reset(); onDone() }
+      else { reset(); await onDone() }
     })
   }
 
@@ -183,7 +183,7 @@ function AddBlockPanel({
     start(async () => {
       const r = await addVideoFileBlockAction(groupId, pageId, fd)
       if (r.error) setErr(r.error)
-      else { reset(); onDone() }
+      else { reset(); await onDone() }
     })
   }
 
@@ -322,7 +322,7 @@ function BlockRow({
   groupId:   string
   pageId:    string
   blocks:    ApiMagazineBlock[]
-  onRefresh: () => void
+  onRefresh: () => Promise<void>
 }) {
   const [pending, start] = useTransition()
   const [editing, setEditing] = useState(false)
@@ -336,24 +336,24 @@ function BlockRow({
     const ids = blocks.map(b => b._id)
     const copy = [...ids]
     ;[copy[index - 1], copy[index]] = [copy[index], copy[index - 1]]
-    start(async () => { await reorderBlocksAction(groupId, pageId, copy); onRefresh() })
+    start(async () => { await reorderBlocksAction(groupId, pageId, copy); await onRefresh() })
   }
   const moveDown = () => {
     if (index === blocks.length - 1) return
     const ids = blocks.map(b => b._id)
     const copy = [...ids]
     ;[copy[index], copy[index + 1]] = [copy[index + 1], copy[index]]
-    start(async () => { await reorderBlocksAction(groupId, pageId, copy); onRefresh() })
+    start(async () => { await reorderBlocksAction(groupId, pageId, copy); await onRefresh() })
   }
   const del = () => {
     if (!confirm("حذف هذا البلوك؟")) return
-    start(async () => { await deleteBlockAction(groupId, block._id); onRefresh() })
+    start(async () => { await deleteBlockAction(groupId, block._id); await onRefresh() })
   }
   const saveEdit = () => {
     start(async () => {
       await updateTextBlockAction(groupId, block._id, { title: editTitle || null, content: editContent })
       setEditing(false)
-      onRefresh()
+      await onRefresh()
     })
   }
 
@@ -449,7 +449,7 @@ function PageSection({
   page:      ApiMagazinePage
   groupId:   string
   pages:     ApiMagazinePage[]
-  onRefresh: () => void
+  onRefresh: () => Promise<void>
 }) {
   const [open, setOpen]       = useState(true)
   const [addOpen, setAddOpen] = useState(false)
@@ -462,18 +462,18 @@ function PageSection({
     const ids = pages.map(p => p._id)
     const copy = [...ids]
     ;[copy[index - 1], copy[index]] = [copy[index], copy[index - 1]]
-    start(async () => { await reorderMagazinePagesAction(groupId, copy); onRefresh() })
+    start(async () => { await reorderMagazinePagesAction(groupId, copy); await onRefresh() })
   }
   const moveDown = () => {
     if (index === pages.length - 1) return
     const ids = pages.map(p => p._id)
     const copy = [...ids]
     ;[copy[index], copy[index + 1]] = [copy[index + 1], copy[index]]
-    start(async () => { await reorderMagazinePagesAction(groupId, copy); onRefresh() })
+    start(async () => { await reorderMagazinePagesAction(groupId, copy); await onRefresh() })
   }
   const del = () => {
     if (!confirm("حذف هذه الصفحة وكل محتوياتها؟")) return
-    start(async () => { await deleteMagazinePageAction(groupId, page._id); onRefresh() })
+    start(async () => { await deleteMagazinePageAction(groupId, page._id); await onRefresh() })
   }
 
   return (
@@ -532,7 +532,7 @@ function PageSection({
             />
           ))}
           {addOpen
-            ? <AddBlockPanel groupId={groupId} pageId={page._id} onDone={() => { setAddOpen(false); onRefresh() }} />
+            ? <AddBlockPanel groupId={groupId} pageId={page._id} onDone={async () => { setAddOpen(false); await onRefresh() }} />
             : (
               <button
                 type="button"
@@ -562,7 +562,7 @@ function EditorsPanel({
   groupId:          string
   currentEditorIds: string[]
   students:         Props["groupStudents"]
-  onRefresh:        () => void
+  onRefresh:        () => Promise<void>
 }) {
   const [open, setOpen]       = useState(false)
   const [selected, setSelected] = useState<string[]>(currentEditorIds)
@@ -577,7 +577,7 @@ function EditorsPanel({
     start(async () => {
       const r = await setMagazineEditorsAction(groupId, selected)
       if (r.error) setErr(r.error)
-      else { setOpen(false); onRefresh() }
+      else { setOpen(false); await onRefresh() }
     })
   }
 
@@ -647,31 +647,27 @@ function EditorsPanel({
 // Main component
 // ─────────────────────────────────────────────────────────────────────────────
 
-export function MagazineEditorClient({ groupId, initialData, groupStudents, isTeacher }: Props) {
-  const router = useRouter()
-  const [data, setData]           = useState<ApiMagazineData>(initialData)
+export function MagazineEditorClient({ groupId, data, groupStudents, isTeacher, onRefresh }: Props) {
   const [pubPending, startPub]    = useTransition()
   const [addPending, startAdd]    = useTransition()
   const [pubErr, setPubErr]       = useState("")
-
-  const refresh = () => router.refresh()
+  const [addErr, setAddErr]       = useState("")
 
   const togglePublish = () => {
     setPubErr("")
     startPub(async () => {
       const r = await setMagazinePublishedAction(groupId, !data.magazine.isPublished)
       if (r.error) setPubErr(r.error)
-      else {
-        setData(d => ({ ...d, magazine: { ...d.magazine, isPublished: !d.magazine.isPublished } }))
-        router.refresh()
-      }
+      else await onRefresh()
     })
   }
 
   const addPage = () => {
+    setAddErr("")
     startAdd(async () => {
-      await addMagazinePageAction(groupId)
-      router.refresh()
+      const r = await addMagazinePageAction(groupId)
+      if (r.error) setAddErr(r.error)
+      else await onRefresh()
     })
   }
 
@@ -729,7 +725,7 @@ export function MagazineEditorClient({ groupId, initialData, groupStudents, isTe
           groupId={groupId}
           currentEditorIds={editorIds}
           students={groupStudents}
-          onRefresh={refresh}
+          onRefresh={onRefresh}
         />
       )}
 
@@ -746,11 +742,14 @@ export function MagazineEditorClient({ groupId, initialData, groupStudents, isTe
           page={page}
           groupId={groupId}
           pages={data.pages}
-          onRefresh={refresh}
+          onRefresh={onRefresh}
         />
       ))}
 
       {/* Add page */}
+      {addErr && (
+        <p role="alert" className="text-center text-xs text-destructive">{addErr}</p>
+      )}
       <Button
         type="button"
         variant="outline"

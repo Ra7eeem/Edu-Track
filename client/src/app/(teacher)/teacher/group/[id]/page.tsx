@@ -29,6 +29,7 @@ export default async function GroupManagePage({
       initialGroup={initialGroup}
       initialStudents={initialStudents}
       userName={session?.name ?? ""}
+      currentUserId={session?.userId ?? ""}
     />
   )
 }

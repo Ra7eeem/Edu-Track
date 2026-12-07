@@ -654,6 +654,7 @@ interface GroupManageClientProps {
   initialGroup?: GroupDetails
   initialStudents: GroupStudent[]
   userName: string
+  currentUserId: string
 }
 
 export function GroupManageClient({
@@ -661,6 +662,7 @@ export function GroupManageClient({
   initialGroup,
   initialStudents,
   userName,
+  currentUserId,
 }: GroupManageClientProps) {
   const [tab,          setTab]          = useState("overview")
   const [search,       setSearch]       = useState("")
@@ -676,8 +678,8 @@ export function GroupManageClient({
   const [magazineLoading,  setMagazineLoading]  = useState(false)
   const [magazineErr,      setMagazineErr]      = useState("")
 
-  const loadMagazine = async () => {
-    if (magazineData || magazineLoading) return
+  const loadMagazine = async (force = false) => {
+    if (magazineLoading || (magazineData && !force)) return
     setMagazineLoading(true)
     setMagazineErr("")
     try {
@@ -927,6 +929,35 @@ export function GroupManageClient({
 
         {/* ── Teams (الفرق والمنافسة) ── */}
         {tab === "teams" && <TeamsClient groupId={id} />}
+
+        {/* ── Magazine (المجلة) ── */}
+        {tab === "magazine" && (
+          magazineLoading ? (
+            <div className="grid gap-3 sm:grid-cols-2">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="rounded-2xl border border-border/60 bg-card p-4">
+                  <StatCardSkeleton />
+                </div>
+              ))}
+            </div>
+          ) : magazineErr ? (
+            <div className="flex flex-col items-center gap-3 py-16 text-center">
+              <p className="text-sm text-muted-foreground">{magazineErr}</p>
+              <Button variant="outline" size="sm" onClick={() => loadMagazine(true)}>
+                <RefreshCcw className="size-3.5" />إعادة المحاولة
+              </Button>
+            </div>
+          ) : magazineData ? (
+            <MagazineTabsClient
+              groupId={id}
+              magazineData={magazineData}
+              groupStudents={students}
+              initialMessages={magazineMessages}
+              currentUserId={currentUserId}
+              isTeacher={true}
+            />
+          ) : null
+        )}
 
         {/* ── Courses (الكورسات والدروس والتحليلات) ── */}
         {tab === "courses" && <CoursesTab classroomId={id} isTeacher={true} />}

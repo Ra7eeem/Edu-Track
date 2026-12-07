@@ -1,8 +1,9 @@
 "use client"
 
-import { useState } from "react"
+import { useCallback, useState } from "react"
 import { BookOpen, PenLine, MessageCircle } from "lucide-react"
 import { cn } from "@/shared/lib/tailwind-cn"
+import { clientFetch, type ClientApiError } from "@/shared/lib/api-client"
 import { MagazineEditorClient } from "./magazine-editor-client"
 import { MagazineFlipReader }   from "./magazine-flip-reader"
 import { MagazineChatClient }   from "./magazine-chat-client"
@@ -30,6 +31,24 @@ export function MagazineTabsClient({
   isTeacher,
 }: Props) {
   const [tab, setTab] = useState<Tab>("editor")
+  const [data, setData] = useState<ApiMagazineData>(magazineData)
+  const [refreshErr, setRefreshErr] = useState("")
+
+  // Re-read the magazine after a mutation so the editor and reader always show
+  // the server's latest pages/blocks. `router.refresh()` alone cannot update the
+  // local state seeded from the initial server data.
+  const refresh = useCallback(async () => {
+    try {
+      const next = await clientFetch<ApiMagazineData>(`/api/groups/${groupId}/magazine`)
+      setData(next)
+      setRefreshErr("")
+    } catch (e: unknown) {
+      const message = e instanceof Error
+        ? e.message
+        : (e as ClientApiError).message
+      setRefreshErr(message || "تعذّر تحديث المجلة")
+    }
+  }, [groupId])
 
   const tabs: { id: Tab; label: string; icon: React.ElementType }[] = [
     { id: "editor", label: "المحرر",  icon: PenLine       },
@@ -59,19 +78,27 @@ export function MagazineTabsClient({
         ))}
       </div>
 
+      {/* Refresh error */}
+      {refreshErr && (
+        <p role="alert" className="rounded-xl border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+          {refreshErr}
+        </p>
+      )}
+
       {/* Panel */}
       {tab === "editor" && (
         <MagazineEditorClient
           groupId={groupId}
-          initialData={magazineData}
+          data={data}
           groupStudents={groupStudents}
           isTeacher={isTeacher}
+          onRefresh={refresh}
         />
       )}
       {tab === "reader" && (
         <MagazineFlipReader
-          pages={magazineData.pages}
-          isPublished={magazineData.magazine.isPublished}
+          pages={data.pages}
+          isPublished={data.magazine.isPublished}
           groupId={groupId}
         />
       )}

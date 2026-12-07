@@ -635,6 +635,54 @@ export function StudentGroupClient({
           </div>
         )}
 
+        {/* ── Magazine ── */}
+        {activeTab === "magazine" && (
+          <div>
+            {magazineLoading && (
+              <div className="flex items-center justify-center gap-3 py-20 text-muted-foreground">
+                <span className="size-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+                <span className="text-sm">جارٍ تحميل المجلة...</span>
+              </div>
+            )}
+            {magazineErr && !magazineLoading && (
+              <div className="flex flex-col items-center gap-3 py-16 text-center">
+                <p className="text-sm text-destructive">{magazineErr}</p>
+                <button
+                  type="button"
+                  onClick={() => { setMagazineErr(""); loadMagazine(groupId) }}
+                  className="rounded-xl border border-border/60 px-4 py-2 text-xs hover:bg-muted transition-colors"
+                >
+                  إعادة المحاولة
+                </button>
+              </div>
+            )}
+            {!magazineLoading && !magazineErr && magazineData && (
+              magazineData.isEditor ? (
+                <MagazineTabsClient
+                  groupId={groupId}
+                  magazineData={magazineData}
+                  groupStudents={[]}
+                  initialMessages={magazineMessages}
+                  currentUserId={currentUserId}
+                  isTeacher={false}
+                />
+              ) : (
+                <MagazineFlipReader
+                  pages={magazineData.pages}
+                  isPublished={magazineData.magazine.isPublished}
+                  groupId={groupId}
+                />
+              )
+            )}
+            {!magazineLoading && !magazineErr && !magazineData && (
+              <div className="flex flex-col items-center gap-3 py-16 text-center">
+                <p className="text-3xl">📖</p>
+                <p className="text-sm text-muted-foreground">المجلة غير متاحة حالياً</p>
+              </div>
+            )}
+          </div>
+        )}
+
         {/* ── Courses ── */}
         {activeTab === "courses" && (
           <CoursesTab classroomId={groupId} isTeacher={false} />
