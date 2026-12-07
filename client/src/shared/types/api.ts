@@ -676,3 +676,27 @@ export interface ApiLessonAnalytics {
   students:             ApiLessonAnalyticsStudent[]
 }
 
+
+// ─── Attendance Point Settings (Team Scoring) ─────────────────────────────────
+
+export type ApiAttendancePointRule =
+  | { kind: "all";   minMembers: number; points: number }
+  | { kind: "count"; presentCount: number; points: number; whenTeamLargerThan?: number }
+
+export interface ApiAttendancePointSettings {
+  enabled: boolean
+  rules:   ApiAttendancePointRule[]
+}
+
+export const DEFAULT_ATTENDANCE_POINT_RULES: ApiAttendancePointRule[] = [
+  { kind: "count", presentCount: 0, points: 0 },
+  { kind: "count", presentCount: 1, points: 0 },
+  { kind: "all",   minMembers: 2,   points: 3 },
+  { kind: "count", presentCount: 3, points: 2, whenTeamLargerThan: 3 },
+  { kind: "count", presentCount: 2, points: 1 },
+]
+
+export const DEFAULT_ATTENDANCE_POINT_SETTINGS: ApiAttendancePointSettings = {
+  enabled: true,
+  rules:   DEFAULT_ATTENDANCE_POINT_RULES,
+}

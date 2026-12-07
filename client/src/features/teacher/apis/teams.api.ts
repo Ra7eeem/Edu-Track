@@ -129,3 +129,24 @@ export async function resetLeaderboardApi(
   }
   return json.data
 }
+
+export async function getAttendancePointSettingsApi(
+  classroomId: string
+): Promise<import("@/shared/types/api").ApiAttendancePointSettings> {
+  const authHeader = await getAuthHeader()
+  const res = await fetch(
+    `${BASE_API_URL}/api/teams/classroom/${classroomId}/attendance-points-settings`,
+    {
+      method: "GET",
+      headers: { ...HEADERS.JsonBody, ...authHeader },
+      cache: "no-store",
+    }
+  )
+  const json: import("@/shared/types/api").ApiResponse<
+    import("@/shared/types/api").ApiAttendancePointSettings
+  > = await res.json()
+  if (!res.ok || !json.success) {
+    throw new Error(json.message || "فشل تحميل إعداد نقاط الحضور")
+  }
+  return json.data
+}

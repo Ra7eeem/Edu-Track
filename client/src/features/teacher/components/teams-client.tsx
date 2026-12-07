@@ -28,7 +28,9 @@ import {
   X,
   AlertTriangle,
   CheckCircle2,
+  Settings2,
 } from "lucide-react"
+import Link from "next/link"
 
 interface Props {
   groupId: string
@@ -165,6 +167,18 @@ export function TeamsClient({ groupId, initialData }: Props) {
           >
             <RefreshCcw className="size-3.5 me-1" />
             بدء دورة جديدة وتصفير العداد
+          </Button>
+
+          <Button
+            asChild
+            variant="outline"
+            size="sm"
+            className="border-border/60"
+          >
+            <Link href={`/teacher/group/${groupId}/teams/attendance-points-settings`}>
+              <Settings2 className="size-3.5 me-1" />
+              إعداد نقاط الحضور
+            </Link>
           </Button>
         </div>
       </div>
