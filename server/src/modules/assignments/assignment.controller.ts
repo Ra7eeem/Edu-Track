@@ -2,7 +2,7 @@ import { Request, Response } from "express";
 import { asyncHandler } from "../../utils/asyncHandler";
 import { sendSuccess, sendPaginated } from "../../utils/response";
 import * as AssignmentService from "./assignment.service";
-import { CreateAssignmentDto, UpdateAssignmentDto } from "./assignment.schemas";
+import { CreateAssignmentDto, UpdateAssignmentDto, DuplicateAssignmentDto } from "./assignment.schemas";
 
 const p = (v: string | string[]): string => String(v);
 
@@ -92,4 +92,13 @@ export const getExamSubmissions = asyncHandler(async (req: Request, res: Respons
     req
   );
   sendPaginated(res, data, pagination);
+});
+
+export const duplicateAssignment = asyncHandler(async (req: Request, res: Response) => {
+  const result = await AssignmentService.duplicateAssignment(
+    req.user!.userId,
+    p(req.params.assignmentId),
+    req.body as DuplicateAssignmentDto
+  );
+  sendSuccess(res, result, 201, "تم نسخ الامتحان بنجاح للمجموعة المحددة");
 });

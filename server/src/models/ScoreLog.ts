@@ -11,6 +11,8 @@ export interface IScoreLog extends Document {
   reason: string;
   actionType: ScoreActionType;
   awardedBy: mongoose.Types.ObjectId;
+  /** Attendance session this log belongs to, so the same day can be recalculated. */
+  sessionDate?: string | null;
   createdAt: Date;
 }
 
@@ -48,6 +50,7 @@ const scoreLogSchema = new Schema<IScoreLog>(
       ref: "User",
       required: true,
     },
+    sessionDate: { type: String, default: null },
   },
   { timestamps: { createdAt: true, updatedAt: false } }
 );
@@ -55,6 +58,7 @@ const scoreLogSchema = new Schema<IScoreLog>(
 scoreLogSchema.index({ team: 1, createdAt: -1 });
 scoreLogSchema.index({ student: 1, createdAt: -1 });
 scoreLogSchema.index({ classroom: 1, createdAt: -1 });
+scoreLogSchema.index({ team: 1, actionType: 1, sessionDate: 1 });
 
 export const ScoreLog: Model<IScoreLog> =
   mongoose.models.ScoreLog ?? mongoose.model<IScoreLog>("ScoreLog", scoreLogSchema);

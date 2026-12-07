@@ -3,7 +3,7 @@ import { authenticate, authorize } from "../../middleware/authenticate";
 import { validate } from "../../middleware/validate";
 import { Role } from "../../types";
 import { userLimiter } from "../../middleware/rateLimiter";
-import { createAssignmentSchema, updateAssignmentSchema } from "./assignment.schemas";
+import { createAssignmentSchema, updateAssignmentSchema, duplicateAssignmentSchema } from "./assignment.schemas";
 import * as AssignmentController from "./assignment.controller";
 
 // Standalone router — mounted at /api/assignments
@@ -71,6 +71,14 @@ assignmentRouter.patch(
   authorize(Role.TEACHER, Role.ADMIN),
   validate(updateAssignmentSchema),
   AssignmentController.updateAssignment
+);
+
+// POST  /api/assignments/:assignmentId/duplicate  — teacher duplicates assignment to another group
+assignmentRouter.post(
+  "/:assignmentId/duplicate",
+  authorize(Role.TEACHER, Role.ADMIN),
+  validate(duplicateAssignmentSchema),
+  AssignmentController.duplicateAssignment
 );
 
 // DELETE /api/assignments/:assignmentId          — teacher deletes own

@@ -9,6 +9,15 @@ import { ApiError } from "../../utils/ApiError";
 import { Role, AttendanceStatus } from "../../types";
 import { assertTeacherOwnsGroup } from "../teachers/teacher.service";
 import { CreateTeamDto, UpdateTeamDto, AdjustPointsDto } from "./team.schemas";
+import { Group } from "../../models/Group";
+import {
+  AttendancePointSettings,
+  calculatePointsFormula,
+  normalizeAttendancePointSettings,
+} from "./attendance-points";
+import { ClientSession } from "mongoose";
+
+export { calculatePointsFormula } from "./attendance-points";
 
 // ─────────────────────────────────────────
 // Guard: User has access to classroom
@@ -26,25 +35,6 @@ async function assertClassroomAccess(userId: string, role: Role, classroomId: st
     isActive: true,
   });
   if (!membership) throw ApiError.forbidden("يجب أن تكون عضواً في المجموعة للوصول إلى الفرق");
-}
-
-// ─────────────────────────────────────────
-// Formula: Team Attendance Points Calculation
-// Full: all PRESENT -> +3
-// 1 or 2 Absent: -> +2
-// Only 1 Attended: -> +1
-// Zero Attended: -> 0
-// ─────────────────────────────────────────
-export function calculatePointsFormula(
-  totalMembers: number,
-  presentCount: number,
-  absentCount: number
-): number {
-  if (presentCount === 0 || totalMembers === 0) return 0;
-  if (absentCount === 0 && presentCount === totalMembers) return 3;
-  if (absentCount === 1 || absentCount === 2) return 2;
-  if (presentCount === 1) return 1;
-  return 1;
 }
 
 // ─────────────────────────────────────────
@@ -382,6 +372,101 @@ export async function getArchivedLeaderboards(classroomId: string) {
 // ─────────────────────────────────────────
 // 9. Automated Attendance Points Hook
 // ─────────────────────────────────────────
+async function applyTeamSessionPoints(
+  team: ITeam,
+  settings: AttendancePointSettings,
+  recordMap: Map<string, AttendanceStatus>,
+  teacherId: string,
+  sessionDate: string,
+  dbSession?: ClientSession
+) {
+  const memberIds = (team.members || []).map((m) => String(m));
+  const opts = dbSession ? { session: dbSession } : undefined;
+
+  const query = ScoreLog.find({
+    team: team._id,
+    actionType: "ATTENDANCE",
+    sessionDate,
+  });
+  if (dbSession) query.session(dbSession);
+  const previous = await query;
+
+  let teamDelta = 0;
+  for (const log of previous) {
+    if (!log.student) {
+      teamDelta -= log.points;
+      continue;
+    }
+    await StudentScore.updateOne(
+      { group: team.classroom, student: log.student },
+      { $inc: { score: -log.points, bonusPoints: -log.points } },
+      opts
+    );
+  }
+  if (previous.length > 0) {
+    await ScoreLog.deleteMany({ _id: { $in: previous.map((log) => log._id) } }, opts);
+  }
+
+  let presentCount = 0;
+  let absentCount = 0;
+  const attendingMemberIds: string[] = [];
+  for (const memberId of memberIds) {
+    const status = recordMap.get(memberId);
+    if (status === AttendanceStatus.PRESENT || status === AttendanceStatus.LATE) {
+      presentCount++;
+      attendingMemberIds.push(memberId);
+    } else {
+      absentCount++;
+    }
+  }
+
+  const teamPoints = memberIds.length === 0
+    ? 0
+    : calculatePointsFormula(memberIds.length, presentCount, absentCount, settings);
+
+  teamDelta += teamPoints;
+  if (teamDelta !== 0) {
+    await Team.updateOne(
+      { _id: team._id },
+      { $inc: { totalScore: teamDelta, currentCycleScore: teamDelta } },
+      opts
+    );
+  }
+
+  if (teamPoints <= 0) return;
+
+  await ScoreLog.create([{
+    team: team._id,
+    classroom: team.classroom,
+    points: teamPoints,
+    reason: `نقاط حضور الفريق (${teamPoints}) - جلسة ${sessionDate}`,
+    actionType: "ATTENDANCE",
+    awardedBy: teacherId,
+    sessionDate,
+  }], opts);
+
+  for (const memberId of attendingMemberIds) {
+    await StudentScore.updateOne(
+      { group: team.classroom, student: memberId },
+      {
+        $setOnInsert: { student: memberId, group: team.classroom },
+        $inc: { score: teamPoints, bonusPoints: teamPoints },
+      },
+      { upsert: true, ...opts }
+    );
+    await ScoreLog.create([{
+      team: team._id,
+      student: new mongoose.Types.ObjectId(memberId),
+      classroom: team.classroom,
+      points: teamPoints,
+      reason: `نقاط الحضور مع فريق ${team.name}`,
+      actionType: "ATTENDANCE",
+      awardedBy: teacherId,
+      sessionDate,
+    }], opts);
+  }
+}
+
 export async function calculateTeamAttendancePoints(
   classroomId: string,
   records: Array<{ studentId: string; status: AttendanceStatus }>,
@@ -391,70 +476,32 @@ export async function calculateTeamAttendancePoints(
   const teams = await Team.find({ classroom: classroomId, isActive: true });
   if (!teams || teams.length === 0) return;
 
+  const group = await Group.findById(classroomId).select("attendancePoints").lean();
+  const settings = normalizeAttendancePointSettings(group?.attendancePoints);
+
   const recordMap = new Map<string, AttendanceStatus>();
-  for (const r of records) {
-    recordMap.set(String(r.studentId), r.status);
-  }
+  for (const r of records) recordMap.set(String(r.studentId), r.status);
 
-  for (const team of teams) {
-    const memberIds = (team.members || []).map((m) => String(m));
-    if (memberIds.length === 0) continue;
+  const run = (dbSession?: ClientSession) =>
+    Promise.all(teams.map((team) =>
+      applyTeamSessionPoints(team, settings, recordMap, teacherId, sessionDate, dbSession)
+    ));
 
-    let presentCount = 0;
-    let absentCount = 0;
-    const attendingMemberIds: string[] = [];
-
-    for (const memberId of memberIds) {
-      const status = recordMap.get(memberId);
-      if (status === AttendanceStatus.PRESENT || status === AttendanceStatus.LATE) {
-        presentCount++;
-        attendingMemberIds.push(memberId);
-      } else {
-        absentCount++;
-      }
+  const dbSession = await mongoose.startSession();
+  try {
+    await dbSession.withTransaction(async () => {
+      await run(dbSession);
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "";
+    const code = (err as { code?: number }).code;
+    // Standalone MongoDB cannot run transactions. Keep the same writes without one.
+    if (code === 20 || message.includes("Transaction numbers are only allowed")) {
+      await run();
+      return;
     }
-
-    const teamPoints = calculatePointsFormula(memberIds.length, presentCount, absentCount);
-
-    if (teamPoints > 0) {
-      team.totalScore += teamPoints;
-      team.currentCycleScore += teamPoints;
-      await team.save();
-
-      const reasonDesc =
-        teamPoints === 3
-          ? "حضور كامل لجميع أعضاء الفريق (+3)"
-          : teamPoints === 2
-          ? "حضور متميز مع غياب عضو أو عضوين (+2)"
-          : "حضور عضو واحد من الفريق (+1)";
-
-      await ScoreLog.create({
-        team: team._id,
-        classroom: team.classroom,
-        points: teamPoints,
-        reason: `${reasonDesc} - جلسة ${sessionDate}`,
-        actionType: "ATTENDANCE",
-        awardedBy: teacherId,
-      });
-
-      // Award individual points to attending members
-      for (const memberId of attendingMemberIds) {
-        await StudentScore.findOneAndUpdate(
-          { group: classroomId, student: memberId },
-          { $inc: { score: teamPoints, bonusPoints: teamPoints } },
-          { upsert: true }
-        );
-
-        await ScoreLog.create({
-          team: team._id,
-          student: new mongoose.Types.ObjectId(memberId),
-          classroom: team.classroom,
-          points: teamPoints,
-          reason: `نقاط الحضور مع فريق ${team.name}`,
-          actionType: "ATTENDANCE",
-          awardedBy: teacherId,
-        });
-      }
-    }
+    throw err;
+  } finally {
+    await dbSession.endSession();
   }
 }

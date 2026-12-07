@@ -50,6 +50,13 @@ const updateSchema = z.object({
   questions:       z.array(questionSchema).optional(),
 })
 
+const duplicateSchema = z.object({
+  assignmentId:  z.string().min(1, "معرّف الامتحان مطلوب"),
+  targetGroupId: z.string().min(1, "يجب اختيار المجموعة المستهدفة"),
+  title:         z.string().min(1, "العنوان مطلوب").max(300).trim().optional(),
+  dueDate:       z.string().optional().nullable(),
+})
+
 export type AssignmentToggleState =
   | { success: true; data: ApiAssignment }
   | { error: string }
@@ -232,5 +239,41 @@ export async function deleteAssignmentAction(
     return { success: true }
   } catch (e: unknown) {
     return { error: (e as { message?: string }).message ?? "حدث خطأ" }
+  }
+}
+
+export async function duplicateAssignmentAction(
+  input: Record<string, unknown>
+): Promise<AssignmentCreateState> {
+  const parsed = duplicateSchema.safeParse(input)
+  if (!parsed.success) {
+    const first = parsed.error.errors[0]?.message ?? "بيانات غير صالحة"
+    return { error: first }
+  }
+
+  const token = await getNextAuthToken()
+  if (!token?.token) return { error: "غير مصرح" }
+
+  const body = {
+    targetGroupId: parsed.data.targetGroupId,
+    title:         parsed.data.title || undefined,
+    dueDate:       parsed.data.dueDate || undefined,
+  }
+
+  try {
+    const res = await fetch(`${BASE_API_URL}/api/assignments/${parsed.data.assignmentId}/duplicate`, {
+      method: "POST",
+      headers: {
+        ...HEADERS.JsonBody,
+        ...HEADERS.authorize(token.token),
+      },
+      body: JSON.stringify(body),
+    })
+    const json: ApiResponse<ApiAssignment> = await res.json()
+    if (!res.ok || !json.success) return { error: json.message || "حدث خطأ أثناء نسخ الامتحان" }
+    revalidateAssignmentViews(parsed.data.targetGroupId)
+    return { success: true, data: json.data }
+  } catch (e: unknown) {
+    return { error: (e as { message?: string }).message ?? "حدث خطأ أثناء نسخ الامتحان" }
   }
 }

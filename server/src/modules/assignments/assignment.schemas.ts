@@ -47,5 +47,15 @@ export const updateAssignmentSchema = createAssignmentBaseSchema
   .omit({ groupId: true })
   .partial();
 
+export const duplicateAssignmentSchema = z.object({
+  targetGroupId: z.string().min(1, "معرّف المجموعة المستهدفة مطلوب"),
+  title: z.string().min(1, "العنوان مطلوب").max(300).trim().optional(),
+  dueDate: z.union([
+    z.string().datetime({ offset: true }),
+    z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/, "تاريخ غير صالح"),
+  ]).optional().nullable().or(z.literal("")),
+});
+
 export type CreateAssignmentDto = z.infer<typeof createAssignmentSchema>;
 export type UpdateAssignmentDto = z.infer<typeof updateAssignmentSchema>;
+export type DuplicateAssignmentDto = z.infer<typeof duplicateAssignmentSchema>;

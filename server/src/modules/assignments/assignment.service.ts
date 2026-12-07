@@ -6,7 +6,7 @@ import { ApiError } from "../../utils/ApiError";
 import { parsePagination, buildPaginationMeta } from "../../utils/pagination";
 import { Request } from "express";
 import { assertTeacherOwnsGroup } from "../teachers/teacher.service";
-import { CreateAssignmentDto, UpdateAssignmentDto } from "./assignment.schemas";
+import { CreateAssignmentDto, UpdateAssignmentDto, DuplicateAssignmentDto } from "./assignment.schemas";
 import { PaginatedResult, NotificationType } from "../../types";
 import { notifyUsers } from "../notifications/notification.service";
 
@@ -506,4 +506,75 @@ export async function toggleResults(teacherId: string, assignmentId: string) {
   assignment.showResults = !assignment.showResults;
   await assignment.save();
   return assignment;
+}
+
+// ─── Teacher duplicates assignment/exam to another group ─────────────────────
+export async function duplicateAssignment(
+  teacherId: string,
+  assignmentId: string,
+  dto: DuplicateAssignmentDto
+) {
+  if (!mongoose.Types.ObjectId.isValid(assignmentId)) {
+    throw ApiError.badRequest("معرّف الواجب أو الامتحان غير صالح");
+  }
+  if (!mongoose.Types.ObjectId.isValid(dto.targetGroupId)) {
+    throw ApiError.badRequest("معرّف المجموعة المستهدفة غير صالح");
+  }
+
+  const source = await Assignment.findById(assignmentId).lean();
+  if (!source) {
+    throw ApiError.notFound("الواجب أو الامتحان المراد نسخه غير موجود");
+  }
+
+  // Teacher must have permission on both the source group and target group
+  await assertTeacherOwnsGroup(teacherId, String(source.group));
+  await assertTeacherOwnsGroup(teacherId, dto.targetGroupId);
+
+  // Deep clone questions with new ObjectIds so modifications are completely decoupled
+  const clonedQuestions = (source.questions || []).map((q) => ({
+    _id: new mongoose.Types.ObjectId(),
+    text: q.text,
+    choices: (q.choices || []).map((c) => ({ id: c.id, text: c.text })),
+    correctAnswer: q.correctAnswer,
+    points: q.points ?? 1,
+  }));
+
+  const newTitle = dto.title?.trim() || `${source.title} (نسخة)`;
+  const newDueDate = dto.dueDate ? new Date(dto.dueDate) : source.dueDate;
+
+  const duplicated = await Assignment.create({
+    group:           dto.targetGroupId,
+    author:          teacherId,
+    type:            source.type,
+    title:           newTitle,
+    description:     source.description ?? null,
+    youtubeUrl:      source.youtubeUrl || null,
+    dueDate:         newDueDate,
+    durationMinutes: source.durationMinutes ?? null,
+    availableFrom:   source.availableFrom ?? null,
+    availableTo:     source.availableTo ?? null,
+    questions:       clonedQuestions,
+    isHidden:        false,
+    showResults:     source.showResults !== false,
+  });
+
+  try {
+    const memberships = await GroupMembership.find({
+      group: dto.targetGroupId,
+      isActive: true,
+    }).select("student");
+    const userIds = memberships.map((m) => m.student);
+    const isExam = duplicated.type === AssignmentType.EXAM;
+    await notifyUsers({
+      userIds,
+      type: NotificationType.NEW_EXAM,
+      title: isExam ? "اختبار جديد" : "واجب جديد",
+      message: `تم إضافة ${isExam ? "اختبار جديد" : "واجب جديد"}: ${newTitle}`,
+      metadata: { assignmentId: duplicated._id, groupId: dto.targetGroupId, type: duplicated.type },
+    });
+  } catch (e) {
+    console.error("Failed to dispatch duplicate assignment notifications:", e);
+  }
+
+  return duplicated.populate("author", "name avatarUrl");
 }
