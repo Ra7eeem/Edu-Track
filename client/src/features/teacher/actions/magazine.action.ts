@@ -17,7 +17,7 @@ import type {
 // Helpers
 // ─────────────────────────────────────────
 
-async function getAuthHeader() {
+async function getAuthHeader(): Promise<{ Authorization?: string }> {
   const token = await getNextAuthToken()
   return token?.token ? HEADERS.authorize(token.token) : {}
 }

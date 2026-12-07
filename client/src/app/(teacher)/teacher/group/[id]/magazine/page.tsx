@@ -42,7 +42,6 @@ export default async function TeacherMagazinePage({
     ? toPaginatedArray(studentsRes.value)
     : []
 
-  // Normalize students — API may return { student: {...} } or the user directly
   const groupStudents = rawStudents
     .map((s) => {
       const user =
@@ -50,7 +49,7 @@ export default async function TeacherMagazinePage({
         (s as unknown as ApiUser)
       return { _id: user._id, id: user.id, name: user.name, avatarUrl: user.avatarUrl ?? null }
     })
-    .filter((s): s is Pick<ApiUser, "_id" | "id" | "name" | "avatarUrl"> => !!(s._id ?? s.id))
+    .filter((s) => !!(s._id ?? s.id)) as Pick<ApiUser, "_id" | "id" | "name" | "avatarUrl">[]
 
   const unread = notifsRes.status === "fulfilled"
     ? toPaginatedArray(notifsRes.value).filter((n) => !n.isRead).length

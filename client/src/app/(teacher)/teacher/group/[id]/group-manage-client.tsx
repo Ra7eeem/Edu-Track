@@ -51,6 +51,7 @@ import { useQueryClient } from "@tanstack/react-query"
 const TABS = [
   { key: "overview",      label: "نظرة عامة",        icon: BarChart3     },
   { key: "teams",         label: "الفرق والتنافس",   icon: Flame         },
+  { key: "magazine",      label: "المجلة",            icon: BookOpen      },
   { key: "courses",       label: "الكورسات والدروس", icon: Film          },
   { key: "tasks",         label: "المهام والتحديات",  icon: ListTodo      },
   { key: "students",      label: "الطلاب",             icon: Users         },
