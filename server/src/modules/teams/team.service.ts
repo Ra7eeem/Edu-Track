@@ -397,11 +397,9 @@ async function applyTeamSessionPoints(
       teamDelta -= log.points;
       continue;
     }
-    // Attendance points go into `score` only — NOT `bonusPoints`.
-    // bonusPoints is reserved for manual teacher bonuses (adjustPoints).
     await StudentScore.updateOne(
       { group: team.classroom, student: log.student },
-      { $inc: { score: -log.points } },
+      { $inc: { score: -log.points, bonusPoints: -log.points } },
       opts
     );
   }
@@ -452,7 +450,7 @@ async function applyTeamSessionPoints(
       { group: team.classroom, student: memberId },
       {
         $setOnInsert: { student: memberId, group: team.classroom },
-        $inc: { score: teamPoints },
+        $inc: { score: teamPoints, bonusPoints: teamPoints },
       },
       { upsert: true, ...opts }
     );

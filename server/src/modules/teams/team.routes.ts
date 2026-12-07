@@ -53,6 +53,7 @@ teamRouter.delete(
 // ── Attendance point settings (teacher/admin only) ───────
 teamRouter.get(
   "/classroom/:classroomId/attendance-points-settings",
+  authorize(Role.TEACHER, Role.ADMIN),
   TeamController.getAttendancePointSettings
 );
 

@@ -37,6 +37,15 @@ const envSchema = z.object({
 
   CORS_ORIGIN: z.string().default("*"),
 
+  // Tigris (S3-compatible). Checked when a magazine file is uploaded, not at boot,
+  // so local dev without a bucket still starts. Never log these values.
+  S3_ACCESS_KEY_ID:     z.string().min(1).optional(),
+  S3_SECRET_ACCESS_KEY: z.string().min(1).optional(),
+  S3_ENDPOINT:          z.string().url().optional(),
+  S3_IAM_ENDPOINT:      z.string().url().optional(),
+  S3_REGION:            z.string().min(1).optional(),
+  S3_BUCKET:            z.string().min(1).optional(),
+
   LOG_LEVEL: z
     .enum(["error", "warn", "info", "debug", "verbose"])
     .default("info"),
