@@ -64,3 +64,20 @@ export const getArchivedLeaderboards = asyncHandler(async (req: Request, res: Re
   const data = await TeamService.getArchivedLeaderboards(p(req.params.classroomId));
   sendSuccess(res, data);
 });
+
+export const updateAttendancePointSettings = asyncHandler(async (req: Request, res: Response) => {
+  const data = await TeamService.updateAttendancePointSettings(
+    req.user!.userId,
+    p(req.params.classroomId),
+    req.body
+  );
+  sendSuccess(res, data, 200, "تم حفظ إعداد نقاط الحضور بنجاح");
+});
+
+export const getAttendancePointSettings = asyncHandler(async (req: Request, res: Response) => {
+  const { Group } = await import("../../models/Group");
+  const { normalizeAttendancePointSettings } = await import("./attendance-points");
+  const group = await Group.findById(p(req.params.classroomId)).select("attendancePoints").lean();
+  if (!group) throw (await import("../../utils/ApiError")).ApiError.notFound("المجموعة غير موجودة");
+  sendSuccess(res, normalizeAttendancePointSettings(group.attendancePoints));
+});

@@ -7,6 +7,7 @@ import {
   createTeamSchema,
   updateTeamSchema,
   adjustPointsSchema,
+  updateAttendancePointSettingsSchema,
 } from "./team.schemas";
 import * as TeamController from "./team.controller";
 
@@ -47,6 +48,19 @@ teamRouter.delete(
   "/:teamId",
   authorize(Role.TEACHER, Role.ADMIN),
   TeamController.deleteTeam
+);
+
+// ── Attendance point settings (teacher/admin only) ───────
+teamRouter.get(
+  "/classroom/:classroomId/attendance-points-settings",
+  TeamController.getAttendancePointSettings
+);
+
+teamRouter.put(
+  "/classroom/:classroomId/attendance-points-settings",
+  authorize(Role.TEACHER, Role.ADMIN),
+  validate(updateAttendancePointSettingsSchema),
+  TeamController.updateAttendancePointSettings
 );
 
 // ── Shared / Student routes ──────────────────────────────

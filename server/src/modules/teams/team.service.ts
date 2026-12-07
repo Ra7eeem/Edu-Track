@@ -397,9 +397,11 @@ async function applyTeamSessionPoints(
       teamDelta -= log.points;
       continue;
     }
+    // Attendance points go into `score` only — NOT `bonusPoints`.
+    // bonusPoints is reserved for manual teacher bonuses (adjustPoints).
     await StudentScore.updateOne(
       { group: team.classroom, student: log.student },
-      { $inc: { score: -log.points, bonusPoints: -log.points } },
+      { $inc: { score: -log.points } },
       opts
     );
   }
@@ -450,7 +452,7 @@ async function applyTeamSessionPoints(
       { group: team.classroom, student: memberId },
       {
         $setOnInsert: { student: memberId, group: team.classroom },
-        $inc: { score: teamPoints, bonusPoints: teamPoints },
+        $inc: { score: teamPoints },
       },
       { upsert: true, ...opts }
     );
@@ -465,6 +467,29 @@ async function applyTeamSessionPoints(
       sessionDate,
     }], opts);
   }
+}
+
+// ─────────────────────────────────────────
+// 10. Update Attendance Point Settings for a Group
+// ─────────────────────────────────────────
+export async function updateAttendancePointSettings(
+  teacherId: string,
+  classroomId: string,
+  settings: AttendancePointSettings
+) {
+  if (!mongoose.Types.ObjectId.isValid(classroomId)) {
+    throw ApiError.badRequest("معرّف غير صالح");
+  }
+  await assertTeacherOwnsGroup(teacherId, classroomId);
+
+  const group = await Group.findByIdAndUpdate(
+    classroomId,
+    { $set: { attendancePoints: settings } },
+    { new: true, select: "attendancePoints" }
+  );
+  if (!group) throw ApiError.notFound("المجموعة غير موجودة");
+
+  return group.attendancePoints;
 }
 
 export async function calculateTeamAttendancePoints(
