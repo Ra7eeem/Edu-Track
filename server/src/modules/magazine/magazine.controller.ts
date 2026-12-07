@@ -1,0 +1,222 @@
+import { Request, Response } from "express";
+import { asyncHandler } from "../../utils/asyncHandler";
+import { sendSuccess }  from "../../utils/response";
+import { ApiError }     from "../../utils/ApiError";
+import * as Svc from "./magazine.service";
+import {
+  SetEditorsDto,
+  PublishDto,
+  ReorderPagesDto,
+  CreateTextBlockDto,
+  CreateVideoBlockDto,
+  UpdateBlockOrderDto,
+  UpdateTextBlockDto,
+  UpdateVideoBlockDto,
+  SendMessageDto,
+} from "./magazine.schemas";
+import { Role } from "../../types";
+
+const p = (v: string | string[]) => String(v);
+
+// ─────────────────────────────────────────
+// Magazine
+// ─────────────────────────────────────────
+
+export const getMagazine = asyncHandler(async (req: Request, res: Response) => {
+  const data = await Svc.getMagazine(
+    p(req.params.groupId),
+    req.user!.userId,
+    req.user!.role
+  );
+  sendSuccess(res, data);
+});
+
+export const setEditors = asyncHandler(async (req: Request, res: Response) => {
+  const editors = await Svc.setEditors(
+    p(req.params.groupId),
+    req.user!.userId,
+    req.user!.role,
+    req.body as SetEditorsDto
+  );
+  sendSuccess(res, editors, 200, "تم تحديث قائمة المسؤولين");
+});
+
+export const setPublished = asyncHandler(async (req: Request, res: Response) => {
+  const mag = await Svc.setPublished(
+    p(req.params.groupId),
+    req.user!.userId,
+    req.user!.role,
+    req.body as PublishDto
+  );
+  sendSuccess(res, mag, 200, req.body.isPublished ? "تم نشر المجلة" : "تم إخفاء المجلة");
+});
+
+// ─────────────────────────────────────────
+// Pages
+// ─────────────────────────────────────────
+
+export const addPage = asyncHandler(async (req: Request, res: Response) => {
+  const page = await Svc.addPage(
+    p(req.params.groupId),
+    req.user!.userId,
+    req.user!.role
+  );
+  sendSuccess(res, page, 201, "تمت إضافة الصفحة");
+});
+
+export const deletePage = asyncHandler(async (req: Request, res: Response) => {
+  const result = await Svc.deletePage(
+    p(req.params.groupId),
+    p(req.params.pageId),
+    req.user!.userId,
+    req.user!.role
+  );
+  sendSuccess(res, result, 200, "تم حذف الصفحة");
+});
+
+export const reorderPages = asyncHandler(async (req: Request, res: Response) => {
+  const pages = await Svc.reorderPages(
+    p(req.params.groupId),
+    req.user!.userId,
+    req.user!.role,
+    req.body as ReorderPagesDto
+  );
+  sendSuccess(res, pages, 200, "تم تحديث ترتيب الصفحات");
+});
+
+// ─────────────────────────────────────────
+// Blocks
+// ─────────────────────────────────────────
+
+export const addTextBlock = asyncHandler(async (req: Request, res: Response) => {
+  const block = await Svc.addTextBlock(
+    p(req.params.groupId),
+    p(req.params.pageId),
+    req.user!.userId,
+    req.user!.role,
+    req.body as CreateTextBlockDto
+  );
+  sendSuccess(res, block, 201);
+});
+
+export const addImageBlock = asyncHandler(async (req: Request, res: Response) => {
+  if (!req.file) throw new ApiError(400, "الصورة مطلوبة", "FILE_REQUIRED");
+  const alt = String(req.body?.alt ?? "").trim();
+  if (!alt) throw new ApiError(400, "النص البديل (alt) مطلوب للصور", "ALT_REQUIRED");
+
+  const block = await Svc.addImageBlock(
+    p(req.params.groupId),
+    p(req.params.pageId),
+    req.user!.userId,
+    req.user!.role,
+    req.file.mimetype,
+    req.file.size,
+    req.file.buffer,
+    alt
+  );
+  sendSuccess(res, block, 201);
+});
+
+export const addVideoBlock = asyncHandler(async (req: Request, res: Response) => {
+  const isYoutube = !!req.body?.youtubeUrl;
+
+  if (isYoutube) {
+    const block = await Svc.addVideoBlock(
+      p(req.params.groupId),
+      p(req.params.pageId),
+      req.user!.userId,
+      req.user!.role,
+      "youtube",
+      undefined, undefined, undefined,
+      req.body.youtubeUrl as string,
+      req.body.alt as string | undefined
+    );
+    return sendSuccess(res, block, 201);
+  }
+
+  if (!req.file) throw new ApiError(400, "ملف الفيديو مطلوب", "FILE_REQUIRED");
+
+  const block = await Svc.addVideoBlock(
+    p(req.params.groupId),
+    p(req.params.pageId),
+    req.user!.userId,
+    req.user!.role,
+    "file",
+    req.file.mimetype,
+    req.file.size,
+    req.file.buffer,
+    undefined,
+    req.body.alt as string | undefined
+  );
+  return sendSuccess(res, block, 201);
+});
+
+export const reorderBlocks = asyncHandler(async (req: Request, res: Response) => {
+  const blocks = await Svc.reorderBlocks(
+    p(req.params.groupId),
+    p(req.params.pageId),
+    req.user!.userId,
+    req.user!.role,
+    (req.body as UpdateBlockOrderDto).blockIds
+  );
+  sendSuccess(res, blocks);
+});
+
+export const updateTextBlock = asyncHandler(async (req: Request, res: Response) => {
+  const block = await Svc.updateTextBlock(
+    p(req.params.groupId),
+    p(req.params.blockId),
+    req.user!.userId,
+    req.user!.role,
+    req.body as UpdateTextBlockDto
+  );
+  sendSuccess(res, block);
+});
+
+export const updateMediaBlockMeta = asyncHandler(async (req: Request, res: Response) => {
+  const block = await Svc.updateMediaBlockMeta(
+    p(req.params.groupId),
+    p(req.params.blockId),
+    req.user!.userId,
+    req.user!.role,
+    req.body as UpdateVideoBlockDto
+  );
+  sendSuccess(res, block);
+});
+
+export const deleteBlock = asyncHandler(async (req: Request, res: Response) => {
+  const result = await Svc.deleteBlock(
+    p(req.params.groupId),
+    p(req.params.blockId),
+    req.user!.userId,
+    req.user!.role
+  );
+  sendSuccess(res, result);
+});
+
+// ─────────────────────────────────────────
+// Chat
+// ─────────────────────────────────────────
+
+export const getMessages = asyncHandler(async (req: Request, res: Response) => {
+  const limit  = Math.min(Number(req.query.limit  ?? 50), 100);
+  const before = req.query.before ? String(req.query.before) : undefined;
+  const msgs   = await Svc.getMessages(
+    p(req.params.groupId),
+    req.user!.userId,
+    req.user!.role,
+    limit,
+    before
+  );
+  sendSuccess(res, msgs);
+});
+
+export const sendMessage = asyncHandler(async (req: Request, res: Response) => {
+  const msg = await Svc.sendMessage(
+    p(req.params.groupId),
+    req.user!.userId,
+    req.user!.role,
+    (req.body as SendMessageDto).content
+  );
+  sendSuccess(res, msg, 201);
+});

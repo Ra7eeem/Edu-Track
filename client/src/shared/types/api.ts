@@ -700,3 +700,65 @@ export const DEFAULT_ATTENDANCE_POINT_SETTINGS: ApiAttendancePointSettings = {
   enabled: true,
   rules:   DEFAULT_ATTENDANCE_POINT_RULES,
 }
+
+// ─── Magazine ─────────────────────────────────────────────────────────────────
+
+export type ApiBlockKind = "text" | "image" | "video"
+
+export interface ApiMagazineBlock {
+  _id:          string
+  page:         string
+  magazine:     string
+  kind:         ApiBlockKind
+  order:        number
+  // text
+  title?:       string | null
+  content?:     string | null
+  // image / video (Tigris)
+  storageKey?:  string | null
+  publicUrl?:   string | null
+  alt?:         string | null
+  // video — YouTube or Tigris
+  youtubeUrl?:  string | null
+  createdAt:    string
+  updatedAt:    string
+}
+
+export interface ApiMagazinePage {
+  _id:      string
+  magazine: string
+  order:    number
+  blocks:   ApiMagazineBlock[]
+  createdAt: string
+  updatedAt: string
+}
+
+export interface ApiMagazineEditor {
+  _id:      string
+  magazine: string
+  student:  Pick<ApiUser, "_id" | "id" | "name" | "avatarUrl">
+  addedAt:  string
+}
+
+export interface ApiMagazine {
+  _id:         string
+  group:       string
+  isPublished: boolean
+  createdAt:   string
+  updatedAt:   string
+}
+
+export interface ApiMagazineData {
+  magazine:  ApiMagazine
+  pages:     ApiMagazinePage[]
+  isEditor:  boolean
+  editors:   ApiMagazineEditor[]
+}
+
+export interface ApiMagazineMessage {
+  _id:      string
+  magazine: string
+  author:   Pick<ApiUser, "_id" | "id" | "name" | "avatarUrl" | "role">
+  content:  string
+  createdAt: string
+}

@@ -24,6 +24,7 @@ import { studentTaskRouter } from "./modules/student-tasks/student-task.routes";
 import { classTaskRouter } from "./modules/class-tasks/class-task.routes";
 import { dailyQuestionRouter } from "./modules/daily-questions/daily-question.routes";
 import { courseRouter, lessonRouter } from "./modules/courses/courses.routes";
+import { magazineRouter } from "./modules/magazine/magazine.routes";
 
 import swaggerUi from "swagger-ui-express";
 import { swaggerSpec } from "./docs/swagger";
@@ -160,6 +161,7 @@ app.use("/api/courses",         courseRouter);
 app.use("/api/v1/courses",      courseRouter);
 app.use("/api/lessons",         lessonRouter);
 app.use("/api/v1/lessons",      lessonRouter);
+app.use("/api/groups/:groupId/magazine", magazineRouter);
 
 // ── 404 ───────────────────────────────────
 app.use(notFoundHandler);

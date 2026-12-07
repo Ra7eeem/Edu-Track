@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import { Magazine }        from "../../models/Magazine";
+import { Magazine, IMagazine }  from "../../models/Magazine";
 import { MagazinePage }    from "../../models/MagazinePage";
 import { MagazineBlock }   from "../../models/MagazineBlock";
 import { MagazineEditor }  from "../../models/MagazineEditor";
@@ -9,7 +9,7 @@ import { GroupTeacher }    from "../../models/GroupTeacher";
 import { GroupMembership } from "../../models/GroupMembership";
 import { ApiError }        from "../../utils/ApiError";
 import { Role }            from "../../types";
-import { deleteMagazineMedia, uploadMagazineMedia, MediaKind } from "../../lib/tigris";
+import { deleteMagazineMedia, uploadMagazineMedia } from "../../lib/tigris";
 import {
   SetEditorsDto,
   PublishDto,
@@ -34,9 +34,9 @@ async function resolveMagazineAccess(
   userId:   string,
   role:     Role
 ): Promise<{
-  magazine:  Awaited<ReturnType<typeof Magazine.findOne>>;
-  isEditor:  boolean;   // teacher-owner OR student editor
-  isTeacher: boolean;   // teacher-owner only
+  magazine:  IMagazine;
+  isEditor:  boolean;
+  isTeacher: boolean;
 }> {
   if (!mongoose.Types.ObjectId.isValid(groupId)) throw ApiError.badRequest("معرّف غير صالح");
 
@@ -65,9 +65,9 @@ async function resolveMagazineAccess(
   if (!isMember) throw ApiError.forbidden();
 
   // Get or create magazine
-  let magazine = await Magazine.findOne({ group: groupId });
+  let magazine = await Magazine.findOne({ group: groupId }) as IMagazine | null;
   if (!magazine) {
-    magazine = await Magazine.create({ group: groupId, isPublished: false });
+    magazine = await Magazine.create({ group: groupId, isPublished: false }) as IMagazine;
   }
 
   // Check if student is an editor

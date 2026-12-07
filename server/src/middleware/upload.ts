@@ -80,3 +80,38 @@ export const upload = multer({
 export function getFileUrl(filename: string): string {
   return `/uploads/${filename}`;
 }
+
+// ─────────────────────────────────────────
+// Memory-storage upload — used for magazine media
+// (buffer is passed directly to Tigris, never written to disk)
+// ─────────────────────────────────────────
+
+const ALLOWED_MAGAZINE_MIME = [
+  "image/jpeg", "image/png", "image/webp",
+  "video/mp4", "video/webm",
+];
+
+const magazineFileFilter = (
+  _req: Request,
+  file: Express.Multer.File,
+  cb: FileFilterCallback
+): void => {
+  if (ALLOWED_MAGAZINE_MIME.includes(file.mimetype)) {
+    cb(null, true);
+  } else {
+    cb(
+      new ApiError(
+        400,
+        "نوع الملف غير مسموح. المسموح: JPEG, PNG, WebP, MP4, WebM",
+        "INVALID_MAGAZINE_FILE_TYPE"
+      )
+    );
+  }
+};
+
+/** 50 MB ceiling — videos can be up to 50 MB, Tigris service enforces per-kind limits */
+export const magazineUpload = multer({
+  storage:    multer.memoryStorage(),
+  fileFilter: magazineFileFilter,
+  limits:     { fileSize: 50 * 1024 * 1024 },
+});
