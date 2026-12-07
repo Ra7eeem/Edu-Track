@@ -8,7 +8,7 @@ const objectId = z
 // ── Magazine ──────────────────────────────────────────────
 
 export const setEditorsSchema = z.object({
-  studentIds: z.array(objectId).max(20, "لا يمكن تعيين أكثر من 20 مسؤولاً"),
+  teamIds: z.array(objectId).max(20, "لا يمكن تعيين أكثر من 20 فريقاً مسؤولاً"),
 });
 
 export const publishSchema = z.object({
@@ -56,7 +56,15 @@ export const createVideoBlockSchema = z.object({
         u.includes("youtube.com/embed"),
       "يجب أن يكون رابط YouTube صالحاً"
     ),
-  alt: z.string().trim().max(300).optional(),
+  alt:   z.string().trim().max(300).optional(),
+  align: blockAlignSchema.optional(),
+  width: widthSchema.optional(),
+});
+
+/** Layout fields sent alongside multipart image/video uploads. */
+export const mediaUploadLayoutSchema = z.object({
+  align: blockAlignSchema.optional(),
+  width: widthSchema.optional(),
 });
 
 export const updateBlockOrderSchema = z.object({

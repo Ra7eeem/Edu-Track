@@ -17,6 +17,23 @@ interface Props {
   currentUserId:  string
 }
 
+function sortMessages(list: ApiMagazineMessage[]): ApiMagazineMessage[] {
+  return [...list].sort((a, b) => {
+    const byDate = new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+    return byDate !== 0 ? byDate : a._id.localeCompare(b._id)
+  })
+}
+
+/** Merge by id so polling and optimistic sends never duplicate a message. */
+function mergeMessages(
+  current:  ApiMagazineMessage[],
+  incoming: ApiMagazineMessage[]
+): ApiMagazineMessage[] {
+  const byId = new Map(current.map(message => [message._id, message]))
+  for (const message of incoming) byId.set(message._id, message)
+  return sortMessages([...byId.values()])
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Message bubble
 // ─────────────────────────────────────────────────────────────────────────────
@@ -70,10 +87,11 @@ function MessageBubble({
 // ─────────────────────────────────────────────────────────────────────────────
 
 export function MagazineChatClient({ groupId, initialMessages, currentUserId }: Props) {
-  const [messages, setMessages]  = useState<ApiMagazineMessage[]>(initialMessages)
+  const [messages, setMessages]  = useState<ApiMagazineMessage[]>(() => sortMessages(initialMessages))
   const [input, setInput]        = useState("")
   const [pending, start]         = useTransition()
   const [err, setErr]            = useState("")
+  const [syncErr, setSyncErr]    = useState("")
   const bottomRef                = useRef<HTMLDivElement>(null)
   const inputRef                 = useRef<HTMLTextAreaElement>(null)
 
@@ -82,15 +100,18 @@ export function MagazineChatClient({ groupId, initialMessages, currentUserId }: 
     bottomRef.current?.scrollIntoView({ behavior: "smooth" })
   }, [messages.length])
 
-  // Poll every 15 s for new messages
+  // Poll every 15 s for new messages; merge by id so nothing is duplicated.
   const fetchMessages = useCallback(async () => {
     try {
       const data = await clientFetch<ApiMagazineMessage[]>(
         `/api/groups/${groupId}/magazine/chat?limit=50`
       )
-      if (Array.isArray(data)) setMessages(data)
-    } catch {
-      // silent — will retry on next interval
+      if (Array.isArray(data)) {
+        setMessages(prev => mergeMessages(prev, data))
+        setSyncErr("")
+      }
+    } catch (e: unknown) {
+      setSyncErr(e instanceof Error ? e.message : "تعذّر تحديث الرسائل")
     }
   }, [groupId])
 
@@ -99,9 +120,18 @@ export function MagazineChatClient({ groupId, initialMessages, currentUserId }: 
     return () => clearInterval(id)
   }, [fetchMessages])
 
+  // Refresh as soon as the tab becomes visible again after being backgrounded.
+  useEffect(() => {
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") void fetchMessages()
+    }
+    document.addEventListener("visibilitychange", onVisibilityChange)
+    return () => document.removeEventListener("visibilitychange", onVisibilityChange)
+  }, [fetchMessages])
+
   const send = () => {
     const content = input.trim()
-    if (!content) return
+    if (!content || pending) return
     setErr("")
     start(async () => {
       const r = await sendMagazineMessageAction(groupId, content)
@@ -109,8 +139,9 @@ export function MagazineChatClient({ groupId, initialMessages, currentUserId }: 
         setErr(r.error)
       } else {
         setInput("")
-        // Optimistic: append and then refresh from server
-        if (r.message) setMessages(prev => [...prev, r.message!])
+        if (r.message) {
+          setMessages(prev => mergeMessages(prev, [r.message]))
+        }
         await fetchMessages()
       }
     })
@@ -133,8 +164,26 @@ export function MagazineChatClient({ groupId, initialMessages, currentUserId }: 
         <span className="ms-auto text-xs text-muted-foreground">{messages.length} رسالة</span>
       </div>
 
+      {syncErr && (
+        <div className="flex items-center justify-between gap-2 border-b border-amber-300/60 bg-amber-50 px-4 py-1.5 text-[11px] text-amber-800 dark:border-amber-800/50 dark:bg-amber-950/30 dark:text-amber-300">
+          <span>{syncErr}</span>
+          <button
+            type="button"
+            onClick={() => void fetchMessages()}
+            className="rounded-md border border-amber-400/50 px-2 py-0.5 font-medium"
+          >
+            إعادة المحاولة
+          </button>
+        </div>
+      )}
+
       {/* Messages area */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-4">
+      <div
+        role="log"
+        aria-live="polite"
+        aria-label="رسائل شات المجلة"
+        className="flex-1 overflow-y-auto p-4 space-y-4"
+      >
         {messages.length === 0 && (
           <div className="flex h-full items-center justify-center">
             <p className="text-sm text-muted-foreground">لا توجد رسائل بعد — ابدأ المحادثة!</p>

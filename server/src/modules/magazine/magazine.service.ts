@@ -1,14 +1,14 @@
 import mongoose from "mongoose";
 import { Magazine, IMagazine }  from "../../models/Magazine";
 import { MagazinePage }    from "../../models/MagazinePage";
-import { MagazineBlock }   from "../../models/MagazineBlock";
-import { MagazineEditor }  from "../../models/MagazineEditor";
+import { MagazineBlock, BlockAlign } from "../../models/MagazineBlock";
 import { MagazineMessage } from "../../models/MagazineMessage";
 import { MagazineLike }    from "../../models/MagazineLike";
 import { MagazineComment } from "../../models/MagazineComment";
 import { Group }           from "../../models/Group";
 import { GroupTeacher }    from "../../models/GroupTeacher";
 import { GroupMembership } from "../../models/GroupMembership";
+import { Team }            from "../../models/Team";
 import { ApiError }        from "../../utils/ApiError";
 import { Role }            from "../../types";
 import { deleteMagazineMedia, uploadMagazineMedia } from "../../lib/tigris";
@@ -74,14 +74,17 @@ async function resolveMagazineAccess(
     magazine = await Magazine.create({ group: groupId, isPublished: false }) as IMagazine;
   }
 
-  // Check if student is an editor
+  // A student is an editor when they belong to one of the teams the teacher
+  // assigned to the magazine. Team membership is the single source of truth.
   let isEditor = isTeacher;
-  if (!isEditor && role === Role.STUDENT) {
-    const editorRow = await MagazineEditor.exists({
-      magazine: magazine._id,
-      student:  userId,
+  if (!isEditor && role === Role.STUDENT && magazine.editorTeams.length > 0) {
+    const memberOfEditorTeam = await Team.exists({
+      _id:       { $in: magazine.editorTeams },
+      classroom: groupId,
+      members:   userId,
+      isActive:  true,
     });
-    isEditor = !!editorRow;
+    isEditor = !!memberOfEditorTeam;
   }
 
   return { magazine, isEditor, isTeacher };
@@ -155,10 +158,13 @@ export async function getMagazine(groupId: string, userId: string, role: Role) {
     isLiked:      likedPages.has(String(p._id)),
   }));
 
-  // Load editors list (for editor view)
-  const editors = isEditor
-    ? await MagazineEditor.find({ magazine: magazine!._id })
-        .populate("student", "name email avatarUrl")
+  // Load the responsible teams (for the teacher's editor view).
+  const editors = isEditor && magazine!.editorTeams.length > 0
+    ? await Team.find({
+        _id:      { $in: magazine!.editorTeams },
+        isActive: true,
+      })
+        .populate("members", "name avatarUrl role")
         .lean()
     : [];
 
@@ -171,7 +177,7 @@ export async function getMagazine(groupId: string, userId: string, role: Role) {
 }
 
 // ─────────────────────────────────────────
-// 2. Set editors (teacher only)
+// 2. Set responsible teams (teacher only)
 // ─────────────────────────────────────────
 
 export async function setEditors(
@@ -183,33 +189,27 @@ export async function setEditors(
   const { magazine, isTeacher } = await resolveMagazineAccess(groupId, userId, role);
   assertTeacher(isTeacher);
 
-  const magId = magazine!._id;
+  const teamIds = [...new Set(dto.teamIds)];
+  const magId   = magazine!._id;
 
-  // Verify all students are members of the group
-  const memberCount = await GroupMembership.countDocuments({
-    group:    groupId,
-    student:  { $in: dto.studentIds },
-    isActive: true,
-  });
-  if (memberCount !== dto.studentIds.length) {
-    throw ApiError.badRequest("بعض الطلاب المحددين ليسوا أعضاء في المجموعة");
+  // Verify every selected team belongs to this group and is still active.
+  const teams = await Team.find({
+    _id:       { $in: teamIds },
+    classroom: groupId,
+    isActive:  true,
+  })
+    .select("_id")
+    .lean();
+
+  if (teams.length !== teamIds.length) {
+    throw ApiError.badRequest("بعض الفرق المحددة ليست ضمن هذه المجموعة");
   }
 
-  // Replace editors: remove all current, insert new list
-  await MagazineEditor.deleteMany({ magazine: magId });
+  magazine!.editorTeams = teamIds.map((id) => new mongoose.Types.ObjectId(id));
+  await magazine!.save();
 
-  if (dto.studentIds.length > 0) {
-    await MagazineEditor.insertMany(
-      dto.studentIds.map((id) => ({
-        magazine: magId,
-        student:  new mongoose.Types.ObjectId(id),
-        addedAt:  new Date(),
-      }))
-    );
-  }
-
-  return MagazineEditor.find({ magazine: magId })
-    .populate("student", "name email avatarUrl")
+  return Team.find({ _id: { $in: magazine!.editorTeams }, isActive: true })
+    .populate("members", "name avatarUrl role")
     .lean();
 }
 
@@ -400,7 +400,9 @@ export async function addImageBlock(
   mimeType:  string,
   sizeBytes: number,
   buffer:    Buffer,
-  alt:       string
+  alt:       string,
+  align?:    BlockAlign,
+  width?:    number
 ) {
   const { magazine, isEditor } = await resolveMagazineAccess(groupId, userId, role);
   assertEditor(isEditor);
@@ -425,6 +427,8 @@ export async function addImageBlock(
     storageKey,
     publicUrl,
     alt,
+    align:      align ?? "start",
+    width:      width ?? 100,
   }).catch(async (err) => {
     // If DB write fails after upload, clean up the orphaned S3 object
     await deleteMagazineMedia(storageKey).catch(() => null);
@@ -450,7 +454,9 @@ export async function addVideoBlock(
   buffer?:     Buffer,
   // youtube
   youtubeUrl?: string,
-  alt?:        string
+  alt?:        string,
+  align?:      BlockAlign,
+  width?:      number
 ) {
   const { magazine, isEditor } = await resolveMagazineAccess(groupId, userId, role);
   assertEditor(isEditor);
@@ -472,6 +478,8 @@ export async function addVideoBlock(
       order:      nextOrder,
       youtubeUrl,
       alt:        alt ?? null,
+      align:      align ?? "start",
+      width:      width ?? 100,
     });
   }
 
@@ -492,6 +500,8 @@ export async function addVideoBlock(
     storageKey,
     publicUrl,
     alt:        alt ?? null,
+    align:      align ?? "start",
+    width:      width ?? 100,
   }).catch(async (err) => {
     await deleteMagazineMedia(storageKey).catch(() => null);
     throw err;

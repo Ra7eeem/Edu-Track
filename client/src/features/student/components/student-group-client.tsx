@@ -427,12 +427,23 @@ export function StudentGroupClient({
     setMagazineLoading(true)
     setMagazineErr("")
     try {
-      const [mag, msgs] = await Promise.all([
-        clientFetch<ApiMagazineData>(`/api/groups/${gid}/magazine`),
-        clientFetch<ApiMagazineMessage[]>(`/api/groups/${gid}/magazine/chat?limit=50`),
-      ])
+      const mag = await clientFetch<ApiMagazineData>(`/api/groups/${gid}/magazine`)
       setMagazineData(mag)
-      setMagazineMessages(Array.isArray(msgs) ? msgs : [])
+
+      // The chat is editor-only. Fetch it separately so a 403 here can never
+      // stop a regular student from reading a published magazine.
+      if (mag.isEditor) {
+        try {
+          const msgs = await clientFetch<ApiMagazineMessage[]>(
+            `/api/groups/${gid}/magazine/chat?limit=50`
+          )
+          setMagazineMessages(Array.isArray(msgs) ? msgs : [])
+        } catch {
+          setMagazineMessages([])
+        }
+      } else {
+        setMagazineMessages([])
+      }
     } catch (e: unknown) {
       setMagazineErr((e as Error).message ?? "تعذّر تحميل المجلة")
     } finally {
@@ -661,7 +672,7 @@ export function StudentGroupClient({
                 <MagazineTabsClient
                   groupId={groupId}
                   magazineData={magazineData}
-                  groupStudents={[]}
+                  groupTeams={[]}
                   initialMessages={magazineMessages}
                   currentUserId={currentUserId}
                   isTeacher={false}

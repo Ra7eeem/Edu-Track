@@ -1,19 +1,19 @@
 "use client"
 
-import { useState, useTransition, useRef } from "react"
+import { useEffect, useRef, useState, useTransition } from "react"
 import Image from "next/image"
 import {
   Plus, Trash2, ChevronUp, ChevronDown, Eye, EyeOff,
   FileText, ImageIcon, Video, Users, CheckCircle2,
   BookOpen, GripVertical, Loader2, Settings2, Palette,
   AlignStartVertical, AlignCenterVertical, AlignEndVertical,
-  Type, Sparkles,
+  Type, Sparkles, UploadCloud, MoveHorizontal, X,
 } from "lucide-react"
 import { Button }   from "@/shared/components/ui/button"
 import { Input }    from "@/shared/components/ui/input"
 import { cn }       from "@/shared/lib/tailwind-cn"
 import type {
-  ApiMagazineData, ApiMagazinePage, ApiMagazineBlock, ApiUser,
+  ApiMagazineData, ApiMagazinePage, ApiMagazineBlock, ApiTeam,
   ApiBlockAlign, ApiBlockTextStyle, ApiMagazineTheme,
 } from "@/shared/types/api"
 import {
@@ -40,7 +40,7 @@ import {
 interface Props {
   groupId:        string
   data:           ApiMagazineData
-  groupStudents:  Pick<ApiUser, "_id" | "id" | "name" | "avatarUrl">[]
+  groupTeams:     Pick<ApiTeam, "_id" | "id" | "name" | "membersCount">[]
   isTeacher:      boolean
   onRefresh:      () => Promise<void>
 }
@@ -152,6 +152,42 @@ function StyleChip({
     >
       {children}
     </button>
+  )
+}
+
+/** Preset widths plus a free slider so media can be resized comfortably. */
+function WidthControl({
+  value,
+  onChange,
+}: {
+  value: number
+  onChange: (value: number) => void
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-1.5">
+      <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
+        <MoveHorizontal className="size-3.5" /> الحجم
+      </span>
+      {WIDTHS.map(width => (
+        <StyleChip key={width} active={value === width} onClick={() => onChange(width)}>
+          {width}%
+        </StyleChip>
+      ))}
+      <label className="ms-1 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+        <span className="sr-only">عرض العنصر</span>
+        <input
+          type="range"
+          min={25}
+          max={100}
+          step={5}
+          value={value}
+          onChange={event => onChange(Number(event.target.value))}
+          aria-label="عرض العنصر"
+          className="h-1 w-24 accent-primary"
+        />
+        <span className="w-8 text-end tabular-nums">{value}%</span>
+      </label>
+    </div>
   )
 }
 
@@ -289,11 +325,37 @@ function AddBlockPanel({
   const [align, setAlign]       = useState<ApiBlockAlign>("start")
   const [textStyle, setTextStyle] = useState<ApiBlockTextStyle>("body")
   const [width, setWidth]       = useState(100)
+  const [preview, setPreview]   = useState("")
   const fileRef               = useRef<HTMLInputElement>(null)
+
+  useEffect(() => () => {
+    if (preview.startsWith("blob:")) URL.revokeObjectURL(preview)
+  }, [preview])
+
+  const clearFile = () => {
+    if (fileRef.current) fileRef.current.value = ""
+    setPreview("")
+  }
 
   const reset = () => {
     setMode("pick"); setErr(""); setTitle(""); setContent(""); setAlt(""); setYtUrl("")
     setFontSize(16); setAlign("start"); setTextStyle("body"); setWidth(100)
+    clearFile()
+  }
+
+  const chooseMode = (next: typeof mode) => {
+    setMode(next)
+    setErr("")
+    clearFile()
+  }
+
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    if (!file || mode !== "image") {
+      setPreview("")
+      return
+    }
+    setPreview(URL.createObjectURL(file))
   }
 
   const submitText = () => {
@@ -315,18 +377,14 @@ function AddBlockPanel({
   const submitImage = () => {
     const file = fileRef.current?.files?.[0]
     if (!file) return setErr("اختر صورة")
-    if (!alt.trim()) return setErr("النص البديل (alt) مطلوب")
     const fd = new FormData()
     fd.append("file", file)
-    fd.append("alt", alt)
+    fd.append("alt", alt.trim() || "صورة من المجلة")
+    fd.append("align", align)
+    fd.append("width", String(width))
     start(async () => {
       const r = await addImageBlockAction(groupId, pageId, fd)
       if (r.error) { setErr(r.error); return }
-      const blockId = r.block?._id
-      if (blockId && (align !== "start" || width !== 100)) {
-        const layout = await updateMediaBlockAction(groupId, blockId, { align, width })
-        if (layout.error) { setErr(layout.error); return }
-      }
       reset(); await onDone()
     })
   }
@@ -334,13 +392,8 @@ function AddBlockPanel({
   const submitYoutube = () => {
     if (!ytUrl.trim()) return setErr("رابط YouTube مطلوب")
     start(async () => {
-      const r = await addYoutubeVideoBlockAction(groupId, pageId, ytUrl, alt || undefined)
+      const r = await addYoutubeVideoBlockAction(groupId, pageId, ytUrl, alt || undefined, align, width)
       if (r.error) { setErr(r.error); return }
-      const blockId = r.block?._id
-      if (blockId && (align !== "start" || width !== 100)) {
-        const layout = await updateMediaBlockAction(groupId, blockId, { align, width })
-        if (layout.error) { setErr(layout.error); return }
-      }
       reset(); await onDone()
     })
   }
@@ -351,14 +404,11 @@ function AddBlockPanel({
     const fd = new FormData()
     fd.append("file", file)
     if (alt) fd.append("alt", alt)
+    fd.append("align", align)
+    fd.append("width", String(width))
     start(async () => {
       const r = await addVideoFileBlockAction(groupId, pageId, fd)
       if (r.error) { setErr(r.error); return }
-      const blockId = r.block?._id
-      if (blockId && (align !== "start" || width !== 100)) {
-        const layout = await updateMediaBlockAction(groupId, blockId, { align, width })
-        if (layout.error) { setErr(layout.error); return }
-      }
       reset(); await onDone()
     })
   }
@@ -376,7 +426,7 @@ function AddBlockPanel({
             <button
               key={option.id}
               type="button"
-              onClick={() => setMode(option.id)}
+              onClick={() => chooseMode(option.id)}
               className="flex items-center gap-2 rounded-lg border border-border/60 bg-card px-3 py-2 text-xs font-medium transition-colors hover:bg-muted"
             >
               <option.icon className={cn("size-3.5", option.color)} />
@@ -428,27 +478,57 @@ function AddBlockPanel({
                 </select>
                 <AlignPicker value={align} onChange={setAlign} />
               </div>
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[11px] text-muted-foreground">العرض</span>
-                {WIDTHS.map(w => (
-                  <StyleChip key={w} active={width === w} onClick={() => setWidth(w)}>
-                    {w}%
-                  </StyleChip>
-                ))}
-              </div>
+              <WidthControl value={width} onChange={setWidth} />
             </>
           )}
 
           {mode === "image" && (
-            <>
-              <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" className="text-xs" />
+            <div className="space-y-2">
+              <label className="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-border/70 bg-card px-4 py-5 text-center transition-colors hover:border-primary/50 hover:bg-muted/40">
+                <UploadCloud className="size-6 text-muted-foreground" />
+                <span className="text-xs font-medium">
+                  {preview ? "تغيير الصورة" : "اختر صورة من جهازك"}
+                </span>
+                <span className="text-[10px] text-muted-foreground">
+                  JPG / PNG / WebP — حتى 5 ميجابايت
+                </span>
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="sr-only"
+                  onChange={handleFileChange}
+                />
+              </label>
+
+              {preview && (
+                <div className="relative overflow-hidden rounded-xl border border-border/60 bg-muted/30">
+                  <Image
+                    src={preview}
+                    alt="معاينة الصورة المختارة"
+                    width={640}
+                    height={360}
+                    unoptimized
+                    className="h-40 w-full object-contain"
+                  />
+                  <button
+                    type="button"
+                    onClick={clearFile}
+                    aria-label="إزالة الصورة المختارة"
+                    className="absolute end-2 top-2 grid size-7 place-items-center rounded-full bg-background/90 text-muted-foreground shadow-sm transition-colors hover:text-destructive"
+                  >
+                    <X className="size-3.5" />
+                  </button>
+                </div>
+              )}
+
               <Input
-                placeholder="نص بديل (alt) *"
+                placeholder="وصف الصورة (اختياري)"
                 value={alt}
                 onChange={e => setAlt(e.target.value)}
                 className="h-8 text-sm"
               />
-            </>
+            </div>
           )}
 
           {mode === "youtube" && (
@@ -470,25 +550,33 @@ function AddBlockPanel({
           )}
 
           {mode === "video" && (
-            <>
-              <input ref={fileRef} type="file" accept="video/mp4,video/webm" className="text-xs" />
+            <div className="space-y-2">
+              <label className="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-border/70 bg-card px-4 py-5 text-center transition-colors hover:border-primary/50 hover:bg-muted/40">
+                <UploadCloud className="size-6 text-muted-foreground" />
+                <span className="text-xs font-medium">اختر ملف فيديو من جهازك</span>
+                <span className="text-[10px] text-muted-foreground">
+                  MP4 / WebM — حتى 50 ميجابايت
+                </span>
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept="video/mp4,video/webm"
+                  className="sr-only"
+                  onChange={handleFileChange}
+                />
+              </label>
               <Input
-                placeholder="وصف (اختياري)"
+                placeholder="وصف الفيديو (اختياري)"
                 value={alt}
                 onChange={e => setAlt(e.target.value)}
                 className="h-8 text-sm"
               />
-            </>
+            </div>
           )}
 
           {mode !== "text" && (
             <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border/50 bg-muted/20 p-2">
-              <span className="text-[11px] text-muted-foreground">العرض</span>
-              {WIDTHS.map(w => (
-                <StyleChip key={w} active={width === w} onClick={() => setWidth(w)}>
-                  {w}%
-                </StyleChip>
-              ))}
+              <WidthControl value={width} onChange={setWidth} />
               <span className="mx-1 h-4 w-px bg-border" />
               <AlignPicker value={align} onChange={setAlign} />
             </div>
@@ -701,16 +789,7 @@ function BlockRow({
                   <AlignPicker value={editAlign} onChange={setEditAlign} />
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-border/50 bg-muted/20 p-2">
-                  <span className="text-[11px] text-muted-foreground">العرض</span>
-                  {WIDTHS.map(width => (
-                    <StyleChip
-                      key={width}
-                      active={editWidth === width}
-                      onClick={() => setEditWidth(width)}
-                    >
-                      {width}%
-                    </StyleChip>
-                  ))}
+                  <WidthControl value={editWidth} onChange={setEditWidth} />
                 </div>
               </>
             ) : (
@@ -718,20 +797,11 @@ function BlockRow({
                 <Input
                   value={editAlt}
                   onChange={e => setEditAlt(e.target.value)}
-                  placeholder={block.kind === "image" ? "وصف الصورة (alt)" : "وصف الفيديو (اختياري)"}
+                  placeholder={block.kind === "image" ? "وصف الصورة (اختياري)" : "وصف الفيديو (اختياري)"}
                   className="h-8 text-sm"
                 />
                 <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border/50 bg-muted/20 p-2">
-                  <span className="text-[11px] text-muted-foreground">العرض</span>
-                  {WIDTHS.map(width => (
-                    <StyleChip
-                      key={width}
-                      active={editWidth === width}
-                      onClick={() => setEditWidth(width)}
-                    >
-                      {width}%
-                    </StyleChip>
-                  ))}
+                  <WidthControl value={editWidth} onChange={setEditWidth} />
                   <span className="mx-1 h-4 w-px bg-border" />
                   <AlignPicker value={editAlign} onChange={setEditAlign} />
                 </div>
@@ -1021,17 +1091,17 @@ function PageSection({
 
 function EditorsPanel({
   groupId,
-  currentEditorIds,
-  students,
+  currentTeamIds,
+  teams,
   onRefresh,
 }: {
   groupId:          string
-  currentEditorIds: string[]
-  students:         Props["groupStudents"]
+  currentTeamIds:   string[]
+  teams:            Props["groupTeams"]
   onRefresh:        () => Promise<void>
 }) {
   const [open, setOpen]       = useState(false)
-  const [selected, setSelected] = useState<string[]>(currentEditorIds)
+  const [selected, setSelected] = useState<string[]>(currentTeamIds)
   const [pending, start]      = useTransition()
   const [err, setErr]         = useState("")
 
@@ -1040,6 +1110,7 @@ function EditorsPanel({
   }
 
   const save = () => {
+    setErr("")
     start(async () => {
       const r = await setMagazineEditorsAction(groupId, selected)
       if (r.error) setErr(r.error)
@@ -1055,7 +1126,9 @@ function EditorsPanel({
         className="flex w-full items-center gap-3 p-4"
       >
         <Users className="size-4 text-primary" />
-        <span className="flex-1 text-start text-sm font-bold">مسؤولو المجلة ({currentEditorIds.length})</span>
+        <span className="flex-1 text-start text-sm font-bold">
+          الفرق المسؤولة عن المجلة ({currentTeamIds.length})
+        </span>
         <ChevronDown className={cn("size-4 text-muted-foreground transition-transform", open && "rotate-180")} />
       </button>
 
@@ -1063,45 +1136,59 @@ function EditorsPanel({
         <div className="space-y-3 border-t border-border/40 p-4">
           {err && <p className="text-xs text-destructive">{err}</p>}
           <p className="text-xs text-muted-foreground">
-            اختر الطلاب الذين يستطيعون تحرير المجلة والمشاركة في الشات
+            اختر فريقاً أو أكثر. كل طالب داخل الفريق المسؤول يستطيع تحرير المجلة والمشاركة في الشات.
           </p>
-          <div className="max-h-48 space-y-1 overflow-y-auto">
-            {students.map(s => {
-              const id   = s._id ?? s.id ?? ""
-              const checked = selected.includes(id)
-              return (
-                <label
-                  key={id}
-                  className={cn(
-                    "flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 transition-colors",
-                    checked ? "border border-primary/30 bg-primary/10" : "border border-transparent hover:bg-muted/50"
-                  )}
-                >
-                  <input
-                    type="checkbox"
-                    className="sr-only"
-                    checked={checked}
-                    onChange={() => toggle(id)}
-                  />
-                  <span className={cn(
-                    "grid size-5 shrink-0 place-items-center rounded border-2 transition-colors",
-                    checked ? "border-primary bg-primary" : "border-border"
-                  )}>
-                    {checked && <CheckCircle2 className="size-3.5 text-primary-foreground" />}
-                  </span>
-                  <span className="text-sm">{s.name}</span>
-                </label>
-              )
-            })}
-          </div>
+
+          {teams.length === 0 ? (
+            <p className="rounded-lg border border-dashed border-border/70 bg-muted/20 px-3 py-4 text-center text-xs text-muted-foreground">
+              لا توجد فرق في هذه المجموعة بعد. أنشئ فرقاً من صفحة الفرق ثم عُد لاختيار المسؤولين.
+            </p>
+          ) : (
+            <div className="max-h-56 space-y-1 overflow-y-auto">
+              {teams.map(team => {
+                const id       = team._id ?? team.id ?? ""
+                const checked  = selected.includes(id)
+                const members  = team.membersCount ?? 0
+                return (
+                  <label
+                    key={id}
+                    className={cn(
+                      "flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 transition-colors",
+                      checked ? "border border-primary/30 bg-primary/10" : "border border-transparent hover:bg-muted/50"
+                    )}
+                  >
+                    <input
+                      type="checkbox"
+                      className="sr-only"
+                      checked={checked}
+                      onChange={() => toggle(id)}
+                    />
+                    <span className={cn(
+                      "grid size-5 shrink-0 place-items-center rounded border-2 transition-colors",
+                      checked ? "border-primary bg-primary" : "border-border"
+                    )}>
+                      {checked && <CheckCircle2 className="size-3.5 text-primary-foreground" />}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-medium">{team.name}</span>
+                      <span className="block text-[11px] text-muted-foreground">
+                        {members} {members === 1 ? "طالب" : "طلاب"}
+                      </span>
+                    </span>
+                  </label>
+                )
+              })}
+            </div>
+          )}
+
           <Button
             type="button"
             size="sm"
-            disabled={pending}
+            disabled={pending || teams.length === 0}
             onClick={save}
             className="text-xs"
           >
-            {pending ? <Loader2 className="size-3.5 animate-spin" /> : "حفظ المسؤولين"}
+            {pending ? <Loader2 className="size-3.5 animate-spin" /> : "حفظ الفرق المسؤولة"}
           </Button>
         </div>
       )}
@@ -1113,7 +1200,7 @@ function EditorsPanel({
 // Main component
 // ─────────────────────────────────────────────────────────────────────────────
 
-export function MagazineEditorClient({ groupId, data, groupStudents, isTeacher, onRefresh }: Props) {
+export function MagazineEditorClient({ groupId, data, groupTeams, isTeacher, onRefresh }: Props) {
   const [pubPending, startPub]    = useTransition()
   const [addPending, startAdd]    = useTransition()
   const [pubErr, setPubErr]       = useState("")
@@ -1137,10 +1224,7 @@ export function MagazineEditorClient({ groupId, data, groupStudents, isTeacher, 
     })
   }
 
-  const editorIds = data.editors.map(e => {
-    const s = e.student
-    return s._id ?? s.id ?? ""
-  })
+  const editorTeamIds = data.editors.map(e => e._id)
 
   return (
     <div className="mx-auto max-w-3xl space-y-5 p-4 sm:p-6">
@@ -1195,8 +1279,8 @@ export function MagazineEditorClient({ groupId, data, groupStudents, isTeacher, 
       {isTeacher && (
         <EditorsPanel
           groupId={groupId}
-          currentEditorIds={editorIds}
-          students={groupStudents}
+          currentTeamIds={editorTeamIds}
+          teams={groupTeams}
           onRefresh={onRefresh}
         />
       )}

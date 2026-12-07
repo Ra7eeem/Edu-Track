@@ -759,16 +759,16 @@ export interface ApiMagazineComment {
 }
 
 export interface ApiMagazineEditor {
-  _id:      string
-  magazine: string
-  student:  Pick<ApiUser, "_id" | "id" | "name" | "avatarUrl">
-  addedAt:  string
+  _id:     string
+  name:    string
+  members: Pick<ApiUser, "_id" | "id" | "name" | "avatarUrl">[]
 }
 
 export interface ApiMagazine {
   _id:         string
   group:       string
   isPublished: boolean
+  editorTeams?: string[]
   createdAt:   string
   updatedAt:   string
 }

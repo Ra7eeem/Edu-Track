@@ -65,14 +65,14 @@ export async function setMagazinePublishedAction(
 // ─────────────────────────────────────────
 
 const setEditorsSchema = z.object({
-  studentIds: z.array(z.string()).max(20),
+  teamIds: z.array(z.string()).max(20),
 })
 
 export async function setMagazineEditorsAction(
-  groupId:    string,
-  studentIds: string[]
+  groupId: string,
+  teamIds: string[]
 ): Promise<MagazineActionState & { editors?: ApiMagazineEditor[] }> {
-  const parsed = setEditorsSchema.safeParse({ studentIds })
+  const parsed = setEditorsSchema.safeParse({ teamIds })
   if (!parsed.success) return { error: "بيانات غير صالحة" }
   const auth = await getAuthHeader()
   if (!auth.Authorization) return { error: "غير مصرح" }
@@ -80,7 +80,7 @@ export async function setMagazineEditorsAction(
     const res = await fetch(`${BASE_API_URL}/api/groups/${groupId}/magazine/editors`, {
       method:  "PUT",
       headers: { ...HEADERS.JsonBody, ...auth },
-      body:    JSON.stringify({ studentIds: parsed.data.studentIds }),
+      body:    JSON.stringify({ teamIds: parsed.data.teamIds }),
     })
     const json: ApiResponse<ApiMagazineEditor[]> = await res.json()
     if (!res.ok || !json.success) return { error: json.message || "حدث خطأ" }
@@ -295,7 +295,9 @@ export async function addYoutubeVideoBlockAction(
   groupId:    string,
   pageId:     string,
   youtubeUrl: string,
-  alt?:       string
+  alt?:       string,
+  align?:     ApiBlockAlign,
+  width?:     number
 ): Promise<MagazineActionState & { block?: ApiMagazineBlock }> {
   const auth = await getAuthHeader()
   if (!auth.Authorization) return { error: "غير مصرح" }
@@ -305,7 +307,7 @@ export async function addYoutubeVideoBlockAction(
       {
         method:  "POST",
         headers: { ...HEADERS.JsonBody, ...auth },
-        body:    JSON.stringify({ youtubeUrl, alt }),
+        body:    JSON.stringify({ youtubeUrl, alt, align, width }),
       }
     )
     const json: ApiResponse<ApiMagazineBlock> = await res.json()

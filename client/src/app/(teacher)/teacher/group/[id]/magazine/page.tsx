@@ -2,16 +2,16 @@ import { TopBar }   from "@/shared/components/layout/topbar"
 import { getSessionData } from "@/shared/lib/session"
 import {
   getTeacherGroupByIdApi,
-  getGroupStudentsApi,
   getTeacherNotificationsApi,
 } from "@/features/teacher/apis/teacher.api"
-import { getMagazineApi } from "@/features/teacher/apis/magazine.api"
+import { getClassroomTeamsApi } from "@/features/teacher/apis/teams.api"
+import { getMagazineApi, getMagazineMessagesApi } from "@/features/teacher/apis/magazine.api"
 import { toPaginatedArray } from "@/shared/lib/api-helpers"
-import { MagazineEditorClient } from "@/features/teacher/components/magazine-editor-client"
 import { MagazineFlipReader }   from "@/features/teacher/components/magazine-flip-reader"
-import { MagazineChatClient }   from "@/features/teacher/components/magazine-chat-client"
-import { getMagazineMessagesApi } from "@/features/teacher/apis/magazine.api"
-import type { ApiGroup, ApiMagazineData, ApiUser } from "@/shared/types/api"
+import { MagazineTabsClient }   from "@/features/teacher/components/magazine-tabs-client"
+import type {
+  ApiGroup, ApiMagazineData, ApiMagazineMessage, ApiTeam,
+} from "@/shared/types/api"
 
 export default async function TeacherMagazinePage({
   params,
@@ -21,13 +21,12 @@ export default async function TeacherMagazinePage({
   const { id }  = await params
   const session = await getSessionData()
 
-  const [groupRes, magazineRes, studentsRes, notifsRes, messagesRes] =
+  const [groupRes, magazineRes, teamsRes, notifsRes] =
     await Promise.allSettled([
       getTeacherGroupByIdApi(id),
       getMagazineApi(id),
-      getGroupStudentsApi(id, 100),
+      getClassroomTeamsApi(id),
       getTeacherNotificationsApi(1),
-      getMagazineMessagesApi(id, 50),
     ])
 
   const rawGroup = groupRes.status === "fulfilled" ? groupRes.value : null
@@ -38,25 +37,29 @@ export default async function TeacherMagazinePage({
   const magazineData: ApiMagazineData | null =
     magazineRes.status === "fulfilled" ? magazineRes.value : null
 
-  const rawStudents = studentsRes.status === "fulfilled"
-    ? toPaginatedArray(studentsRes.value)
-    : []
+  const teams: ApiTeam[] =
+    teamsRes.status === "fulfilled" ? teamsRes.value.teams : []
 
-  const groupStudents = rawStudents
-    .map((s) => {
-      const user =
-        (s as unknown as { student?: ApiUser }).student ??
-        (s as unknown as ApiUser)
-      return { _id: user._id, id: user.id, name: user.name, avatarUrl: user.avatarUrl ?? null }
-    })
-    .filter((s) => !!(s._id ?? s.id)) as Pick<ApiUser, "_id" | "id" | "name" | "avatarUrl">[]
+  // Only the fields the editor needs — keeps the client payload small.
+  const groupTeams = teams.map((team) => ({
+    _id:          team._id,
+    id:           team.id,
+    name:         team.name,
+    membersCount: team.membersCount,
+  }))
 
   const unread = notifsRes.status === "fulfilled"
     ? toPaginatedArray(notifsRes.value).filter((n) => !n.isRead).length
     : 0
 
-  const initialMessages =
-    messagesRes.status === "fulfilled" ? messagesRes.value : []
+  let initialMessages: ApiMagazineMessage[] = []
+  if (magazineData?.isEditor) {
+    try {
+      initialMessages = await getMagazineMessagesApi(id, 50)
+    } catch {
+      initialMessages = []
+    }
+  }
 
   const isEditor = magazineData?.isEditor ?? false
 
@@ -79,17 +82,15 @@ export default async function TeacherMagazinePage({
             <p className="text-sm">تعذّر تحميل المجلة، حاول مرة أخرى.</p>
           </div>
         ) : isEditor ? (
-          /* ── Editor view: tabs (Editor | Reader | Chat) ── */
-          <MagazineTabs
+          <MagazineTabsClient
             groupId={id}
             magazineData={magazineData}
-            groupStudents={groupStudents}
+            groupTeams={groupTeams}
             initialMessages={initialMessages}
             currentUserId={session?.userId ?? ""}
-            isTeacher={true}
+            isTeacher
           />
         ) : (
-          /* ── Read-only view ── */
           <MagazineFlipReader
             pages={magazineData.pages}
             isPublished={magazineData.magazine.isPublished}
@@ -99,23 +100,4 @@ export default async function TeacherMagazinePage({
       </div>
     </div>
   )
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Tabs wrapper (server-rendered shell, tabs state is client-side)
-// We keep this as a small server-compatible wrapper that passes all data down.
-// The tab state itself must be client — extracted to its own component below.
-// ─────────────────────────────────────────────────────────────────────────────
-
-import { MagazineTabsClient } from "@/features/teacher/components/magazine-tabs-client"
-
-function MagazineTabs(props: {
-  groupId:        string
-  magazineData:   ApiMagazineData
-  groupStudents:  Pick<ApiUser, "_id" | "id" | "name" | "avatarUrl">[]
-  initialMessages: import("@/shared/types/api").ApiMagazineMessage[]
-  currentUserId:  string
-  isTeacher:      boolean
-}) {
-  return <MagazineTabsClient {...props} />
 }

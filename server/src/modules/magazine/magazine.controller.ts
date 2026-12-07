@@ -15,10 +15,24 @@ import {
   UpdateVideoBlockDto,
   CreatePageCommentDto,
   SendMessageDto,
+  createVideoBlockSchema,
+  mediaUploadLayoutSchema,
 } from "./magazine.schemas";
 import { Role } from "../../types";
 
 const p = (v: string | string[]) => String(v);
+
+/** Validate multipart layout fields (arrive as strings). */
+function parseUploadLayout(body: Record<string, unknown>) {
+  const parsed = mediaUploadLayoutSchema.safeParse({
+    align: body.align,
+    width: body.width,
+  });
+  if (!parsed.success) {
+    throw ApiError.badRequest(parsed.error.issues[0]?.message ?? "بيانات التنسيق غير صالحة");
+  }
+  return parsed.data;
+}
 
 // ─────────────────────────────────────────
 // Magazine
@@ -114,8 +128,8 @@ export const addTextBlock = asyncHandler(async (req: Request, res: Response) => 
 
 export const addImageBlock = asyncHandler(async (req: Request, res: Response) => {
   if (!req.file) throw new ApiError(400, "الصورة مطلوبة", "FILE_REQUIRED");
-  const alt = String(req.body?.alt ?? "").trim();
-  if (!alt) throw new ApiError(400, "النص البديل (alt) مطلوب للصور", "ALT_REQUIRED");
+  const alt = String(req.body?.alt ?? "").trim() || "صورة من المجلة";
+  const layout = parseUploadLayout(req.body as Record<string, unknown>);
 
   const block = await Svc.addImageBlock(
     p(req.params.groupId),
@@ -125,7 +139,9 @@ export const addImageBlock = asyncHandler(async (req: Request, res: Response) =>
     req.file.mimetype,
     req.file.size,
     req.file.buffer,
-    alt
+    alt,
+    layout.align,
+    layout.width
   );
   sendSuccess(res, block, 201);
 });
@@ -134,6 +150,10 @@ export const addVideoBlock = asyncHandler(async (req: Request, res: Response) =>
   const isYoutube = !!req.body?.youtubeUrl;
 
   if (isYoutube) {
+    const parsed = createVideoBlockSchema.safeParse(req.body);
+    if (!parsed.success) {
+      throw ApiError.badRequest(parsed.error.issues[0]?.message ?? "بيانات الفيديو غير صالحة");
+    }
     const block = await Svc.addVideoBlock(
       p(req.params.groupId),
       p(req.params.pageId),
@@ -141,13 +161,16 @@ export const addVideoBlock = asyncHandler(async (req: Request, res: Response) =>
       req.user!.role,
       "youtube",
       undefined, undefined, undefined,
-      req.body.youtubeUrl as string,
-      req.body.alt as string | undefined
+      parsed.data.youtubeUrl,
+      parsed.data.alt,
+      parsed.data.align,
+      parsed.data.width
     );
     return sendSuccess(res, block, 201);
   }
 
   if (!req.file) throw new ApiError(400, "ملف الفيديو مطلوب", "FILE_REQUIRED");
+  const layout = parseUploadLayout(req.body as Record<string, unknown>);
 
   const block = await Svc.addVideoBlock(
     p(req.params.groupId),
@@ -159,7 +182,9 @@ export const addVideoBlock = asyncHandler(async (req: Request, res: Response) =>
     req.file.size,
     req.file.buffer,
     undefined,
-    req.body.alt as string | undefined
+    req.body.alt ? String(req.body.alt) : undefined,
+    layout.align,
+    layout.width
   );
   return sendSuccess(res, block, 201);
 });

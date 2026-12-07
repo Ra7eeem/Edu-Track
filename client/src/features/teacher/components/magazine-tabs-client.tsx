@@ -8,7 +8,7 @@ import { MagazineEditorClient } from "./magazine-editor-client"
 import { MagazineFlipReader }   from "./magazine-flip-reader"
 import { MagazineChatClient }   from "./magazine-chat-client"
 import type {
-  ApiMagazineData, ApiMagazineMessage, ApiUser,
+  ApiMagazineData, ApiMagazineMessage, ApiTeam,
 } from "@/shared/types/api"
 
 type Tab = "editor" | "reader" | "chat"
@@ -16,7 +16,7 @@ type Tab = "editor" | "reader" | "chat"
 interface Props {
   groupId:         string
   magazineData:    ApiMagazineData
-  groupStudents:   Pick<ApiUser, "_id" | "id" | "name" | "avatarUrl">[]
+  groupTeams:      Pick<ApiTeam, "_id" | "id" | "name" | "membersCount">[]
   initialMessages: ApiMagazineMessage[]
   currentUserId:   string
   isTeacher:       boolean
@@ -26,7 +26,7 @@ interface Props {
 export function MagazineTabsClient({
   groupId,
   magazineData,
-  groupStudents,
+  groupTeams,
   initialMessages,
   currentUserId,
   isTeacher,
@@ -92,7 +92,7 @@ export function MagazineTabsClient({
         <MagazineEditorClient
           groupId={groupId}
           data={data}
-          groupStudents={groupStudents}
+          groupTeams={groupTeams}
           isTeacher={isTeacher}
           onRefresh={refresh}
         />

@@ -46,7 +46,6 @@ export type { IPushSubscription } from "./PushSubscription";
 export { Magazine } from "./Magazine";
 export { MagazinePage } from "./MagazinePage";
 export { MagazineBlock } from "./MagazineBlock";
-export { MagazineEditor } from "./MagazineEditor";
 export { MagazineMessage } from "./MagazineMessage";
 export { MagazineLike } from "./MagazineLike";
 export { MagazineComment } from "./MagazineComment";

@@ -38,12 +38,20 @@ export default async function StudentMagazinePage({
   let initialMessages: Awaited<ReturnType<typeof getMagazineMessagesApi>> = []
 
   if (groupId) {
-    const [magRes, msgRes] = await Promise.allSettled([
-      getMagazineApi(groupId),
-      getMagazineMessagesApi(groupId, 50),
-    ])
-    if (magRes.status === "fulfilled") magazineData = magRes.value
-    if (msgRes.status === "fulfilled") initialMessages = msgRes.value
+    try {
+      magazineData = await getMagazineApi(groupId)
+    } catch {
+      magazineData = null
+    }
+    // Only editors can access the chat. Keep that failure isolated from the
+    // magazine itself so readers still get the published pages.
+    if (magazineData?.isEditor) {
+      try {
+        initialMessages = await getMagazineMessagesApi(groupId, 50)
+      } catch {
+        initialMessages = []
+      }
+    }
   }
 
   const isEditor = magazineData?.isEditor ?? false
@@ -74,7 +82,7 @@ export default async function StudentMagazinePage({
           <MagazineTabsClient
             groupId={groupId}
             magazineData={magazineData}
-            groupStudents={[]}
+            groupTeams={[]}
             initialMessages={initialMessages}
             currentUserId={session?.userId ?? ""}
             isTeacher={false}
