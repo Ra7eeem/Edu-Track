@@ -13,6 +13,7 @@ import {
   UpdateBlockOrderDto,
   UpdateTextBlockDto,
   UpdateVideoBlockDto,
+  UpdateBlockPositionDto,
   CreatePageCommentDto,
   SendMessageDto,
   createVideoBlockSchema,
@@ -218,6 +219,17 @@ export const updateMediaBlockMeta = asyncHandler(async (req: Request, res: Respo
     req.user!.userId,
     req.user!.role,
     req.body as UpdateVideoBlockDto
+  );
+  sendSuccess(res, block);
+});
+
+export const updateBlockPosition = asyncHandler(async (req: Request, res: Response) => {
+  const block = await Svc.updateBlockPosition(
+    p(req.params.groupId),
+    p(req.params.blockId),
+    req.user!.userId,
+    req.user!.role,
+    req.body as UpdateBlockPositionDto
   );
   sendSuccess(res, block);
 });

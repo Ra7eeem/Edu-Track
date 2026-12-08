@@ -34,7 +34,7 @@ import {
   CornerDownRight,
   ChevronRight,
 } from "lucide-react"
-import { useState, useTransition, useEffect } from "react"
+import { useState, useTransition } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import Link from "next/link"
 import { CoursesTab } from "@/features/courses/components/CoursesTab"

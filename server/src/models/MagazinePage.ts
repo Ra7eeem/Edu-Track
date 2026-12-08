@@ -1,6 +1,7 @@
 import mongoose, { Document, Schema, Model } from "mongoose";
 
 export type MagazinePageTheme = "paper" | "emerald" | "midnight" | "gold";
+export type MagazinePageLayout = "flow" | "canvas";
 
 export interface IMagazinePage extends Document {
   _id:      mongoose.Types.ObjectId;
@@ -9,6 +10,7 @@ export interface IMagazinePage extends Document {
   title?:    string | null;           // optional page / cover headline
   subtitle?: string | null;           // optional page / cover subheadline
   theme:    MagazinePageTheme;        // visual theme for the reader
+  layout:   MagazinePageLayout;       // flow = stacked blocks, canvas = free placement
   isCover:  boolean;                  // cover pages get a larger, editorial layout
   createdAt: Date;
   updatedAt: Date;
@@ -24,6 +26,11 @@ const magazinePageSchema = new Schema<IMagazinePage>(
       type: String,
       enum: ["paper", "emerald", "midnight", "gold"],
       default: "paper",
+    },
+    layout:   {
+      type: String,
+      enum: ["flow", "canvas"],
+      default: "flow",
     },
     isCover:  { type: Boolean, default: false },
   },

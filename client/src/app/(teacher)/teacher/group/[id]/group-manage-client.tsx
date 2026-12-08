@@ -37,12 +37,13 @@ import {
   type ApiRankingEntry,
   ApiMagazineData,
   ApiMagazineMessage,
+  type ApiTeam,
 } from "@/shared/types/api"
 import { useGroupStudents, type GroupStudent } from "@/features/teacher/hooks/use-group-students"
 import {
   BarChart3, Bell, BookOpen, CalendarCheck,
   AlertTriangle, CheckCircle2, Clock, ClipboardList, Flame, Gift, Heart,
-  ListTodo, Newspaper, PenLine, Plus, RefreshCcw, RotateCcw, Save, Search, Settings,
+  ListTodo, PenLine, Plus, RefreshCcw, RotateCcw, Save, Search, Settings,
   Trash2, Trophy, Users, X, XCircle, Film,
 } from "lucide-react"
 import { CoursesTab }         from "@/features/courses/components/CoursesTab"
@@ -675,6 +676,7 @@ export function GroupManageClient({
   // Magazine state — loaded lazily when the tab is first opened
   const [magazineData,     setMagazineData]     = useState<ApiMagazineData | null>(null)
   const [magazineMessages, setMagazineMessages] = useState<ApiMagazineMessage[]>([])
+  const [magazineTeams,    setMagazineTeams]    = useState<Pick<ApiTeam, "_id" | "id" | "name" | "membersCount">[]>([])
   const [magazineLoading,  setMagazineLoading]  = useState(false)
   const [magazineErr,      setMagazineErr]      = useState("")
 
@@ -683,12 +685,26 @@ export function GroupManageClient({
     setMagazineLoading(true)
     setMagazineErr("")
     try {
-      const [mag, msgs] = await Promise.all([
-        clientFetch<ApiMagazineData>(`/api/groups/${id}/magazine`),
+      const mag = await clientFetch<ApiMagazineData>(`/api/groups/${id}/magazine`)
+      setMagazineData(mag)
+
+      // Teams power the "responsible teams" picker; chat is editor-only.
+      // Load both independently so one failure never blocks the magazine.
+      const [teamsRes, msgsRes] = await Promise.allSettled([
+        clientFetch<{ teams: ApiTeam[] }>(`/api/teams/classroom/${id}`),
         clientFetch<ApiMagazineMessage[]>(`/api/groups/${id}/magazine/chat?limit=50`),
       ])
-      setMagazineData(mag)
-      setMagazineMessages(Array.isArray(msgs) ? msgs : [])
+      if (teamsRes.status === "fulfilled" && Array.isArray(teamsRes.value.teams)) {
+        setMagazineTeams(teamsRes.value.teams.map(team => ({
+          _id:          team._id,
+          id:           team.id,
+          name:         team.name,
+          membersCount: team.membersCount,
+        })))
+      }
+      if (msgsRes.status === "fulfilled" && Array.isArray(msgsRes.value)) {
+        setMagazineMessages(msgsRes.value)
+      }
     } catch (e: unknown) {
       setMagazineErr((e as Error).message ?? "تعذّر تحميل المجلة")
     } finally {
@@ -951,7 +967,7 @@ export function GroupManageClient({
             <MagazineTabsClient
               groupId={id}
               magazineData={magazineData}
-              groupStudents={students}
+              groupTeams={magazineTeams}
               initialMessages={magazineMessages}
               currentUserId={currentUserId}
               isTeacher={true}

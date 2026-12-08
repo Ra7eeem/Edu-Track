@@ -15,6 +15,7 @@ import type {
   ApiBlockAlign,
   ApiBlockTextStyle,
   ApiMagazineTheme,
+  ApiMagazinePageLayout,
 } from "@/shared/types/api"
 
 // ─────────────────────────────────────────
@@ -122,6 +123,7 @@ const pageSettingsSchema = z.object({
   title:    z.string().max(160).nullable().optional(),
   subtitle: z.string().max(240).nullable().optional(),
   theme:    z.enum(["paper", "emerald", "midnight", "gold"]).optional(),
+  layout:   z.enum(["flow", "canvas"]).optional(),
   isCover:  z.boolean().optional(),
 })
 
@@ -132,6 +134,7 @@ export async function updateMagazinePageAction(
     title?: string | null
     subtitle?: string | null
     theme?: ApiMagazineTheme
+    layout?: ApiMagazinePageLayout
     isCover?: boolean
   }
 ): Promise<MagazineActionState & { page?: ApiMagazinePage }> {
@@ -420,6 +423,48 @@ export async function updateMediaBlockAction(
   try {
     const res = await fetch(
       `${BASE_API_URL}/api/groups/${groupId}/magazine/blocks/${blockId}/media`,
+      {
+        method:  "PATCH",
+        headers: { ...HEADERS.JsonBody, ...auth },
+        body:    JSON.stringify(parsed.data),
+      }
+    )
+    const json: ApiResponse<ApiMagazineBlock> = await res.json()
+    if (!res.ok || !json.success) return { error: json.message || "حدث خطأ" }
+    revalidateMagazine(groupId)
+    return { success: true, block: json.data }
+  } catch (e: unknown) {
+    return { error: (e as Error).message ?? "حدث خطأ غير متوقع" }
+  }
+}
+
+// ─────────────────────────────────────────
+// Update block canvas position (free layout)
+// ─────────────────────────────────────────
+
+const blockPositionSchema = z.object({
+  canvasX:  z.number().min(0).max(90).optional(),
+  canvasY:  z.number().min(0).max(90).optional(),
+  canvasW:  z.number().min(5).max(100).optional(),
+  canvasH:  z.number().min(20).max(1200).optional(),
+  zIndex:   z.number().int().min(1).max(100).optional(),
+  rotation: z.number().min(-45).max(45).optional(),
+})
+
+export type BlockPosition = z.infer<typeof blockPositionSchema>
+
+export async function updateBlockPositionAction(
+  groupId: string,
+  blockId: string,
+  dto:     BlockPosition
+): Promise<MagazineActionState & { block?: ApiMagazineBlock }> {
+  const parsed = blockPositionSchema.safeParse(dto)
+  if (!parsed.success) return { error: "بيانات غير صالحة" }
+  const auth = await getAuthHeader()
+  if (!auth.Authorization) return { error: "غير مصرح" }
+  try {
+    const res = await fetch(
+      `${BASE_API_URL}/api/groups/${groupId}/magazine/blocks/${blockId}/position`,
       {
         method:  "PATCH",
         headers: { ...HEADERS.JsonBody, ...auth },

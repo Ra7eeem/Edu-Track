@@ -21,8 +21,32 @@ import {
   CreateVideoBlockDto,
   UpdateTextBlockDto,
   UpdateVideoBlockDto,
+  UpdateBlockPositionDto,
   CreatePageCommentDto,
 } from "./magazine.schemas";
+
+// ─────────────────────────────────────────
+// Canvas defaults
+// ─────────────────────────────────────────
+
+/**
+ * Give new blocks a staggered position so a page switched to free-form
+ * layout never starts with every block stacked on top of each other.
+ */
+function defaultCanvasPosition(
+  kind: "text" | "image" | "video",
+  order: number
+) {
+  const index = Math.max(0, order - 1);
+  const row = index % 8;
+  return {
+    canvasX: 6 + (index % 2) * 6,
+    canvasY: Math.min(82, 6 + row * 10),
+    canvasW: kind === "text" ? 84 : 68,
+    canvasH: kind === "text" ? 170 : kind === "image" ? 280 : 240,
+    zIndex:  Math.min(100, order),
+  };
+}
 
 // ─────────────────────────────────────────
 // Authorization helpers
@@ -270,6 +294,7 @@ export async function updatePage(
   if (dto.title    !== undefined) page.title    = dto.title;
   if (dto.subtitle !== undefined) page.subtitle = dto.subtitle;
   if (dto.theme    !== undefined) page.theme    = dto.theme;
+  if (dto.layout   !== undefined) page.layout   = dto.layout;
   if (dto.isCover  !== undefined) page.isCover  = dto.isCover;
 
   await page.save();
@@ -379,6 +404,7 @@ export async function addTextBlock(
     magazine:  magazine!._id,
     kind:      "text",
     order:     nextOrder,
+    ...defaultCanvasPosition("text", nextOrder),
     title:     dto.title ?? null,
     content:   dto.content,
     align:     dto.align     ?? "start",
@@ -424,6 +450,7 @@ export async function addImageBlock(
     magazine:   magazine!._id,
     kind:       "image",
     order:      nextOrder,
+    ...defaultCanvasPosition("image", nextOrder),
     storageKey,
     publicUrl,
     alt,
@@ -476,6 +503,7 @@ export async function addVideoBlock(
       magazine:   magazine!._id,
       kind:       "video",
       order:      nextOrder,
+      ...defaultCanvasPosition("video", nextOrder),
       youtubeUrl,
       alt:        alt ?? null,
       align:      align ?? "start",
@@ -497,6 +525,7 @@ export async function addVideoBlock(
     magazine:   magazine!._id,
     kind:       "video",
     order:      nextOrder,
+    ...defaultCanvasPosition("video", nextOrder),
     storageKey,
     publicUrl,
     alt:        alt ?? null,
@@ -637,6 +666,33 @@ export async function deleteBlock(
   );
 
   return { success: true };
+}
+
+// ─────────────────────────────────────────
+// 13a. Update block canvas position
+// ─────────────────────────────────────────
+
+export async function updateBlockPosition(
+  groupId: string,
+  blockId: string,
+  userId:  string,
+  role:    Role,
+  dto:     UpdateBlockPositionDto
+) {
+  const { magazine, isEditor } = await resolveMagazineAccess(groupId, userId, role);
+  assertEditor(isEditor);
+
+  const block = await MagazineBlock.findOne({ _id: blockId, magazine: magazine!._id });
+  if (!block) throw ApiError.notFound("البلوك غير موجود");
+
+  if (dto.canvasX  !== undefined) block.canvasX  = dto.canvasX;
+  if (dto.canvasY  !== undefined) block.canvasY  = dto.canvasY;
+  if (dto.canvasW  !== undefined) block.canvasW  = dto.canvasW;
+  if (dto.canvasH  !== undefined) block.canvasH  = dto.canvasH;
+  if (dto.zIndex   !== undefined) block.zIndex   = dto.zIndex;
+  if (dto.rotation !== undefined) block.rotation = dto.rotation;
+  await block.save();
+  return block;
 }
 
 // ─────────────────────────────────────────

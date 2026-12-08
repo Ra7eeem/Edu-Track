@@ -7,15 +7,16 @@ import {
   FileText, ImageIcon, Video, Users, CheckCircle2,
   BookOpen, GripVertical, Loader2, Settings2, Palette,
   AlignStartVertical, AlignCenterVertical, AlignEndVertical,
-  Type, Sparkles, UploadCloud, MoveHorizontal, X,
+  Type, Sparkles, UploadCloud, MoveHorizontal, LayoutGrid, X,
 } from "lucide-react"
 import { Button }   from "@/shared/components/ui/button"
 import { Input }    from "@/shared/components/ui/input"
 import { cn }       from "@/shared/lib/tailwind-cn"
 import type {
   ApiMagazineData, ApiMagazinePage, ApiMagazineBlock, ApiTeam,
-  ApiBlockAlign, ApiBlockTextStyle, ApiMagazineTheme,
+  ApiBlockAlign, ApiBlockTextStyle, ApiMagazineTheme, ApiMagazinePageLayout,
 } from "@/shared/types/api"
+import { MagazineCanvasEditor, canvasFontSize } from "@/features/teacher/components/magazine-canvas"
 import {
   setMagazinePublishedAction,
   setMagazineEditorsAction,
@@ -195,7 +196,7 @@ function WidthControl({
 // Block renderer (read mode inside editor)
 // ─────────────────────────────────────────────────────────────────────────────
 
-function BlockPreview({ block }: { block: ApiMagazineBlock }) {
+function BlockPreview({ block, canvas = false }: { block: ApiMagazineBlock; canvas?: boolean }) {
   const alignClass =
     block.align === "center" ? "text-center"
     : block.align === "end"  ? "text-end"
@@ -208,14 +209,17 @@ function BlockPreview({ block }: { block: ApiMagazineBlock }) {
 
   if (block.kind === "text") {
     const fontSize = block.fontSize ?? 16
-    const style = { fontSize: `${fontSize}px` }
-    const width = block.width ?? 100
+    const style = { fontSize: canvas ? canvasFontSize(fontSize) : `${fontSize}px` }
+    const width = canvas ? 100 : (block.width ?? 100)
 
     return (
-      <div className={cn("flex w-full", justifyClass)}>
+      <div className={cn("flex w-full", justifyClass, canvas && "h-full overflow-hidden")}>
         <div className={cn("space-y-2", alignClass)} style={{ width: `${width}%` }}>
           {block.title && (
-            <p className="font-display text-lg font-bold leading-snug">
+            <p
+              className="font-display text-lg font-bold leading-snug"
+              style={canvas ? { fontSize: canvasFontSize(20) } : undefined}
+            >
               {block.title}
             </p>
           )}
@@ -245,6 +249,25 @@ function BlockPreview({ block }: { block: ApiMagazineBlock }) {
   }
 
   if (block.kind === "image" && block.publicUrl) {
+    if (canvas) {
+      return (
+        <figure className="relative h-full w-full overflow-hidden rounded-lg">
+          <Image
+            src={block.publicUrl}
+            alt={block.alt ?? "صورة"}
+            fill
+            sizes="(max-width: 768px) 60vw, 420px"
+            className="object-cover"
+          />
+          {block.alt && (
+            <figcaption className="absolute inset-x-0 bottom-0 truncate bg-black/55 px-2 py-1 text-center text-[10px] text-white">
+              {block.alt}
+            </figcaption>
+          )}
+        </figure>
+      )
+    }
+
     return (
       <figure className={cn("flex flex-col gap-1.5", block.align === "center" ? "items-center" : block.align === "end" ? "items-end" : "items-start")}>
         <div
@@ -269,6 +292,31 @@ function BlockPreview({ block }: { block: ApiMagazineBlock }) {
   }
 
   if (block.kind === "video") {
+    if (canvas) {
+      return (
+        <div className="h-full w-full overflow-hidden rounded-lg bg-black">
+          {block.youtubeUrl ? (
+            <div className="relative h-full w-full">
+              <iframe
+                src={toYoutubeEmbed(block.youtubeUrl)}
+                className="absolute inset-0 h-full w-full"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+                title={block.alt ?? "فيديو"}
+              />
+            </div>
+          ) : block.publicUrl ? (
+            <video
+              src={block.publicUrl}
+              controls
+              className="h-full w-full bg-black object-contain"
+              aria-label={block.alt ?? "فيديو"}
+            />
+          ) : null}
+        </div>
+      )
+    }
+
     return (
       <div className={cn("flex", justifyClass)}>
         <div
@@ -842,6 +890,7 @@ function PageSettingsPanel({
   const [title, setTitle]       = useState(page.title ?? "")
   const [subtitle, setSubtitle] = useState(page.subtitle ?? "")
   const [theme, setTheme]       = useState<ApiMagazineTheme>(page.theme ?? "paper")
+  const [layout, setLayout]     = useState<ApiMagazinePageLayout>(page.layout ?? "flow")
   const [isCover, setIsCover]   = useState(page.isCover ?? false)
   const [pending, start]        = useTransition()
   const [err, setErr]           = useState("")
@@ -853,6 +902,7 @@ function PageSettingsPanel({
         title: title.trim() || null,
         subtitle: subtitle.trim() || null,
         theme,
+        layout,
         isCover,
       })
       if (result.error) {
@@ -905,6 +955,31 @@ function PageSettingsPanel({
         ))}
       </div>
 
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
+          <LayoutGrid className="size-3.5" /> الترتيب
+        </span>
+        {([
+          { value: "flow",   label: "تلقائي (فوق بعض)" },
+          { value: "canvas", label: "حر (سحب وإفلات)" },
+        ] as const).map(option => (
+          <button
+            key={option.value}
+            type="button"
+            onClick={() => setLayout(option.value)}
+            aria-pressed={layout === option.value}
+            className={cn(
+              "rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors",
+              layout === option.value
+                ? "border-primary/50 bg-primary/10 text-primary"
+                : "border-border/60 bg-card text-muted-foreground hover:bg-muted"
+            )}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+
       <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-border/60 bg-card px-3 py-2 text-xs">
         <input
           type="checkbox"
@@ -946,6 +1021,8 @@ function PageSection({
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [pending, start]      = useTransition()
   const theme = page.theme ?? "paper"
+  const isCanvas = (page.layout ?? "flow") === "canvas"
+  const sortedBlocks = [...page.blocks].sort((a, b) => a.order - b.order)
 
   const index = pages.findIndex(p => p._id === page._id)
 
@@ -1054,6 +1131,16 @@ function PageSection({
               هذه الصفحة فارغة — أضف نصاً أو صورة أو فيديو
             </p>
           )}
+
+          {isCanvas && sortedBlocks.length > 0 && (
+            <MagazineCanvasEditor
+              key={page._id}
+              groupId={groupId}
+              blocks={sortedBlocks}
+              renderBlock={block => <BlockPreview block={block} canvas />}
+            />
+          )}
+
           {page.blocks.map(block => (
             <BlockRow
               key={block._id}

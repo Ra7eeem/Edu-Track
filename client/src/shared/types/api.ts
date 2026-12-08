@@ -707,6 +707,7 @@ export type ApiBlockKind = "text" | "image" | "video"
 export type ApiBlockAlign = "start" | "center" | "end"
 export type ApiBlockTextStyle = "body" | "heading" | "quote" | "caption"
 export type ApiMagazineTheme = "paper" | "emerald" | "midnight" | "gold"
+export type ApiMagazinePageLayout = "flow" | "canvas"
 
 export interface ApiMagazineBlock {
   _id:          string
@@ -714,11 +715,18 @@ export interface ApiMagazineBlock {
   magazine:     string
   kind:         ApiBlockKind
   order:        number
-  // layout controls
+  // layout controls (flow)
   align?:       ApiBlockAlign
   fontSize?:    number
   textStyle?:   ApiBlockTextStyle
   width?:       number
+  // ── Free-form canvas position ──────────────────────────
+  canvasX?:     number    // 0–90  (% from left)
+  canvasY?:     number    // 0–90  (% from top)
+  canvasW?:     number    // 5–100 (% width)
+  canvasH?:     number    // px height
+  zIndex?:      number    // 1–100
+  rotation?:    number    // −45 to +45 degrees
   // text
   title?:       string | null
   content?:     string | null
@@ -739,6 +747,7 @@ export interface ApiMagazinePage {
   title?:       string | null
   subtitle?:    string | null
   theme?:       ApiMagazineTheme
+  layout?:      ApiMagazinePageLayout
   isCover?:     boolean
   blocks:       ApiMagazineBlock[]
   likeCount?:   number

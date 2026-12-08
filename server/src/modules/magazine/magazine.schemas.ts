@@ -26,6 +26,7 @@ export const updateMagazinePageSchema = z.object({
   title:    z.string().trim().max(160).nullable().optional(),
   subtitle: z.string().trim().max(240).nullable().optional(),
   theme:    z.enum(["paper", "emerald", "midnight", "gold"]).optional(),
+  layout:   z.enum(["flow", "canvas"]).optional(),
   isCover:  z.boolean().optional(),
 });
 
@@ -98,6 +99,17 @@ export const updateVideoBlockSchema = z.object({
   width: widthSchema.optional(),
 });
 
+// ── Block canvas position ─────────────────────────────────
+
+export const updateBlockPositionSchema = z.object({
+  canvasX:  z.number().min(0).max(90).optional(),
+  canvasY:  z.number().min(0).max(90).optional(),
+  canvasW:  z.number().min(5).max(100).optional(),
+  canvasH:  z.number().min(20).max(1200).optional(),
+  zIndex:   z.number().int().min(1).max(100).optional(),
+  rotation: z.number().min(-45).max(45).optional(),
+});
+
 // ── Social (likes + comments) ───────────────────────────────
 
 export const createPageCommentSchema = z.object({
@@ -112,6 +124,7 @@ export const sendMessageSchema = z.object({
 
 // ── Types ─────────────────────────────────────────────────
 
+export type UpdateBlockPositionDto = z.infer<typeof updateBlockPositionSchema>;
 export type SetEditorsDto          = z.infer<typeof setEditorsSchema>;
 export type PublishDto             = z.infer<typeof publishSchema>;
 export type ReorderPagesDto        = z.infer<typeof reorderPagesSchema>;

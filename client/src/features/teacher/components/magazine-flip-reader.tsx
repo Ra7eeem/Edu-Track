@@ -10,6 +10,7 @@ import {
 } from "lucide-react"
 import { cn } from "@/shared/lib/tailwind-cn"
 import { clientFetch } from "@/shared/lib/api-client"
+import { MagazineCanvasView, canvasFontSize } from "@/features/teacher/components/magazine-canvas"
 import {
   addMagazineCommentAction,
   deleteMagazineCommentAction,
@@ -133,22 +134,33 @@ function RuledLines({ color }: { color: string }) {
 // Block renderer — layout-aware
 // ─────────────────────────────────────────────────────────────────────────────
 
-function BlockView({ block, muted }: { block: ApiMagazineBlock; muted: string }) {
+function BlockView({
+  block,
+  muted,
+  canvas = false,
+}: {
+  block:   ApiMagazineBlock
+  muted:   string
+  canvas?: boolean
+}) {
   const align      = block.align ?? "start"
   const textAlign  = ALIGN_TEXT[align]
   const alignItems = ALIGN_FLEX[align]
   const justify    = ALIGN_JUSTIFY[align]
-  const width      = clampWidth(block.width)
+  const width      = canvas ? 100 : clampWidth(block.width)
   const fontSize   = Math.min(48, Math.max(12, block.fontSize ?? 16))
-  const style      = { fontSize: `${fontSize}px` }
+  const style      = { fontSize: canvas ? canvasFontSize(fontSize) : `${fontSize}px` }
   const textStyle  = block.textStyle ?? "body"
 
   if (block.kind === "text") {
     return (
-      <div className={cn("flex w-full", justify)}>
+      <div className={cn("flex w-full", justify, canvas && "h-full overflow-hidden")}>
         <div className={cn("space-y-2", textAlign)} style={{ width: `${width}%` }}>
           {block.title && (
-            <h4 className="font-display text-xl font-bold leading-snug sm:text-2xl">
+            <h4
+              className="font-display text-xl font-bold leading-snug sm:text-2xl"
+              style={canvas ? { fontSize: canvasFontSize(22) } : undefined}
+            >
               {block.title}
             </h4>
           )}
@@ -178,6 +190,25 @@ function BlockView({ block, muted }: { block: ApiMagazineBlock; muted: string })
   }
 
   if (block.kind === "image" && block.publicUrl) {
+    if (canvas) {
+      return (
+        <figure className="relative h-full w-full overflow-hidden rounded-xl border border-current/10 bg-black/5 shadow-sm">
+          <Image
+            src={block.publicUrl}
+            alt={block.alt ?? "صورة من المجلة"}
+            fill
+            sizes="(max-width: 768px) 60vw, 420px"
+            className="object-cover"
+          />
+          {block.alt && (
+            <figcaption className="absolute inset-x-0 bottom-0 truncate bg-black/55 px-2 py-1 text-center text-[10px] text-white">
+              {block.alt}
+            </figcaption>
+          )}
+        </figure>
+      )
+    }
+
     return (
       <figure className={cn("flex w-full flex-col gap-2", alignItems)}>
         <div
@@ -203,6 +234,32 @@ function BlockView({ block, muted }: { block: ApiMagazineBlock; muted: string })
   }
 
   if (block.kind === "video") {
+    if (canvas) {
+      return (
+        <div className="h-full w-full overflow-hidden rounded-xl bg-black shadow-sm ring-1 ring-black/10">
+          {block.youtubeUrl ? (
+            <div className="relative h-full w-full">
+              <iframe
+                src={toYoutubeEmbed(block.youtubeUrl)}
+                className="absolute inset-0 h-full w-full"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+                title={block.alt ?? "فيديو من المجلة"}
+              />
+            </div>
+          ) : block.publicUrl ? (
+            <video
+              src={block.publicUrl}
+              controls
+              playsInline
+              className="h-full w-full bg-black object-contain"
+              aria-label={block.alt ?? "فيديو من المجلة"}
+            />
+          ) : null}
+        </div>
+      )
+    }
+
     return (
       <div className={cn("flex w-full", justify)}>
         <div
@@ -253,6 +310,7 @@ function PageSurface({
   cover?: boolean
 }) {
   const theme = themeOf(page)
+  const isCanvas = (page.layout ?? "flow") === "canvas"
   const blocks = useMemo(
     () => page.blocks.slice().sort((a, b) => a.order - b.order),
     [page.blocks]
@@ -323,12 +381,20 @@ function PageSurface({
         {cover && <div className="mt-6 h-1 w-20 rounded-full bg-current opacity-25" />}
       </header>
 
-      <div className="relative flex-1 overflow-y-auto px-6 py-6 sm:px-11 sm:py-8">
+      <div className={cn(
+        "relative flex-1",
+        isCanvas ? "p-4 sm:p-6" : "overflow-y-auto px-6 py-6 sm:px-11 sm:py-8"
+      )}>
         {blocks.length === 0 ? (
           <div className={cn("flex h-56 flex-col items-center justify-center gap-2 text-center", theme.muted)}>
             <BookOpen className="size-9 opacity-35" />
             <p className="text-sm">هذه الصفحة فارغة</p>
           </div>
+        ) : isCanvas ? (
+          <MagazineCanvasView
+            blocks={blocks}
+            renderBlock={block => <BlockView block={block} muted={theme.muted} canvas />}
+          />
         ) : (
           <div className="space-y-8 sm:space-y-10">
             {blocks.map((block) => (

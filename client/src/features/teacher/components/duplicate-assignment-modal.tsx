@@ -176,11 +176,16 @@ export function DuplicateAssignmentModal({
                   </option>
                   {availableGroups.map((g) => {
                     const gid = resolveId(g as { _id?: string; id?: string })
+                    const extra = g as unknown as {
+                      academicStage?: { name?: string } | string
+                      grade?:         string
+                      subject?:       string
+                    }
                     const stageName =
-                      typeof (g as Record<string, unknown>).academicStage === "object" && (g as Record<string, unknown>).academicStage
-                        ? ((g as Record<string, unknown>).academicStage as { name?: string }).name
-                        : (g as Record<string, unknown>).grade as string | undefined || ""
-                    const subject = (g as Record<string, unknown>).subject as string | undefined
+                      typeof extra.academicStage === "object" && extra.academicStage
+                        ? extra.academicStage.name
+                        : extra.grade || ""
+                    const subject = extra.subject
                     return (
                       <option key={gid} value={gid}>
                         {g.name} {stageName ? `(${stageName})` : ""} {subject ? `- ${subject}` : ""}

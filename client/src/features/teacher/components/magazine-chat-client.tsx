@@ -139,8 +139,9 @@ export function MagazineChatClient({ groupId, initialMessages, currentUserId }: 
         setErr(r.error)
       } else {
         setInput("")
-        if (r.message) {
-          setMessages(prev => mergeMessages(prev, [r.message]))
+        const message = r.message
+        if (message) {
+          setMessages(prev => mergeMessages(prev, [message]))
         }
         await fetchMessages()
       }

@@ -13,6 +13,7 @@ import {
   updateBlockOrderSchema,
   updateTextBlockSchema,
   updateVideoBlockSchema,
+  updateBlockPositionSchema,
   createPageCommentSchema,
   sendMessageSchema,
 } from "./magazine.schemas";
@@ -65,10 +66,11 @@ magazineRouter.put(
   Ctrl.reorderBlocks
 );
 
-// Block-level ops (block belongs to a known magazine via magazine service)
-magazineRouter.patch ("/blocks/:blockId/text",  validate(updateTextBlockSchema),  Ctrl.updateTextBlock);
-magazineRouter.patch ("/blocks/:blockId/media", validate(updateVideoBlockSchema), Ctrl.updateMediaBlockMeta);
-magazineRouter.delete("/blocks/:blockId",       Ctrl.deleteBlock);
+// Block-level ops
+magazineRouter.patch ("/blocks/:blockId/text",     validate(updateTextBlockSchema),     Ctrl.updateTextBlock);
+magazineRouter.patch ("/blocks/:blockId/media",    validate(updateVideoBlockSchema),    Ctrl.updateMediaBlockMeta);
+magazineRouter.patch ("/blocks/:blockId/position", validate(updateBlockPositionSchema), Ctrl.updateBlockPosition);
+magazineRouter.delete("/blocks/:blockId",          Ctrl.deleteBlock);
 
 // ── Chat ──────────────────────────────────────────────────
 magazineRouter.get ("/chat",          Ctrl.getMessages);
