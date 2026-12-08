@@ -1138,6 +1138,7 @@ function PageSection({
               groupId={groupId}
               blocks={sortedBlocks}
               renderBlock={block => <BlockPreview block={block} canvas />}
+              onSaved={onRefresh}
             />
           )}
 

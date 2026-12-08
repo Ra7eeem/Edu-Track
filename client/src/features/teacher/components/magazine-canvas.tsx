@@ -128,11 +128,13 @@ export function MagazineCanvasEditor({
   blocks,
   renderBlock,
   className,
+  onSaved,
 }: {
   groupId:     string
   blocks:      ApiMagazineBlock[]
   renderBlock: (block: ApiMagazineBlock) => React.ReactNode
   className?:  string
+  onSaved?:    () => void
 }) {
   const containerRef = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ width: 0, height: 0 })
@@ -171,7 +173,11 @@ export function MagazineCanvasEditor({
 
     startSave(async () => {
       const result = await updateBlockPositionAction(groupId, block._id, dto)
-      if (result.error) setErr(result.error)
+      if (result.error) {
+        setErr(result.error)
+      } else {
+        onSaved?.()
+      }
       setSavingId(current => current === block._id ? null : current)
     })
   }
