@@ -7,8 +7,7 @@ import {
 import { getClassroomTeamsApi } from "@/features/teacher/apis/teams.api"
 import { getMagazineApi, getMagazineMessagesApi } from "@/features/teacher/apis/magazine.api"
 import { toPaginatedArray } from "@/shared/lib/api-helpers"
-import { MagazineFlipReader }   from "@/features/teacher/components/magazine-flip-reader"
-import { MagazineTabsClient }   from "@/features/teacher/components/magazine-tabs-client"
+import { MagazineGroupView } from "@/features/teacher/components/magazine-group-view"
 import type {
   ApiGroup, ApiMagazineData, ApiMagazineMessage, ApiTeam,
 } from "@/shared/types/api"
@@ -61,8 +60,6 @@ export default async function TeacherMagazinePage({
     }
   }
 
-  const isEditor = magazineData?.isEditor ?? false
-
   return (
     <div className="flex flex-col min-h-screen">
       <TopBar
@@ -81,20 +78,15 @@ export default async function TeacherMagazinePage({
           <div className="flex flex-col items-center justify-center gap-3 py-24 text-muted-foreground">
             <p className="text-sm">تعذّر تحميل المجلة، حاول مرة أخرى.</p>
           </div>
-        ) : isEditor ? (
-          <MagazineTabsClient
+        ) : (
+          <MagazineGroupView
             groupId={id}
             magazineData={magazineData}
-            groupTeams={groupTeams}
             initialMessages={initialMessages}
+            groupTeams={groupTeams}
             currentUserId={session?.userId ?? ""}
             isTeacher
-          />
-        ) : (
-          <MagazineFlipReader
-            pages={magazineData.pages}
-            isPublished={magazineData.magazine.isPublished}
-            groupId={id}
+            unavailableMessage="تعذّر تحميل المجلة، حاول مرة أخرى."
           />
         )}
       </div>

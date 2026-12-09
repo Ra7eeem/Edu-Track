@@ -4,8 +4,7 @@ import { getMagazineApi } from "@/features/teacher/apis/magazine.api"
 import { getMagazineMessagesApi } from "@/features/teacher/apis/magazine.api"
 import { getStudentGroupsApi, getNotificationsApi } from "@/features/student/apis/student.api"
 import { toPaginatedArray } from "@/shared/lib/api-helpers"
-import { MagazineFlipReader } from "@/features/teacher/components/magazine-flip-reader"
-import { MagazineTabsClient } from "@/features/teacher/components/magazine-tabs-client"
+import { MagazineGroupView } from "@/features/teacher/components/magazine-group-view"
 import { resolveId }          from "@/shared/types/api"
 import type { ApiMagazineData, ApiGroup } from "@/shared/types/api"
 
@@ -74,26 +73,14 @@ export default async function StudentMagazinePage({
           <p className="text-center text-muted-foreground py-20 text-sm">
             لم تنضم بعد لأي مجموعة.
           </p>
-        ) : !magazineData ? (
-          <p className="text-center text-muted-foreground py-20 text-sm">
-            المجلة غير متاحة حالياً.
-          </p>
-        ) : isEditor ? (
-          <MagazineTabsClient
+        ) : (
+          <MagazineGroupView
             groupId={groupId}
             magazineData={magazineData}
-            groupTeams={[]}
             initialMessages={initialMessages}
             currentUserId={session?.userId ?? ""}
             isTeacher={false}
-            isMagazineEditor
-          />
-        ) : (
-          <MagazineFlipReader
-            pages={magazineData.pages}
-            isPublished={magazineData.magazine.isPublished}
-            groupId={groupId}
-            currentUserId={session?.userId ?? ""}
+            isMagazineEditor={isEditor}
           />
         )}
       </div>
