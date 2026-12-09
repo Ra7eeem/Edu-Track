@@ -110,6 +110,18 @@ export const updateBlockPositionSchema = z.object({
   rotation: z.number().min(-45).max(45).optional(),
 });
 
+/** Save every pending drag/resize from the free editor in one request. */
+export const updateBlockPositionsSchema = z.object({
+  positions: z
+    .array(
+      updateBlockPositionSchema.extend({
+        blockId: objectId,
+      })
+    )
+    .min(1, "لا توجد مواضع للحفظ")
+    .max(200, "عدد العناصر كبير جداً"),
+});
+
 // ── Social (likes + comments) ───────────────────────────────
 
 export const createPageCommentSchema = z.object({
@@ -125,6 +137,7 @@ export const sendMessageSchema = z.object({
 // ── Types ─────────────────────────────────────────────────
 
 export type UpdateBlockPositionDto = z.infer<typeof updateBlockPositionSchema>;
+export type UpdateBlockPositionsDto = z.infer<typeof updateBlockPositionsSchema>;
 export type SetEditorsDto          = z.infer<typeof setEditorsSchema>;
 export type PublishDto             = z.infer<typeof publishSchema>;
 export type ReorderPagesDto        = z.infer<typeof reorderPagesSchema>;

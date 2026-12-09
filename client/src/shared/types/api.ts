@@ -789,6 +789,17 @@ export interface ApiMagazineData {
   editors:   ApiMagazineEditor[]
 }
 
+export interface ApiMagazineActiveEditor {
+  userId:    string
+  name:      string
+  avatarUrl: string | null
+  role:      Role
+}
+
+export interface ApiMagazinePresence {
+  others: ApiMagazineActiveEditor[]
+}
+
 export interface ApiMagazineMessage {
   _id:      string
   magazine: string

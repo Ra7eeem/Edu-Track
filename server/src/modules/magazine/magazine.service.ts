@@ -5,6 +5,7 @@ import { MagazineBlock, BlockAlign } from "../../models/MagazineBlock";
 import { MagazineMessage } from "../../models/MagazineMessage";
 import { MagazineLike }    from "../../models/MagazineLike";
 import { MagazineComment } from "../../models/MagazineComment";
+import { MagazinePresence } from "../../models/MagazinePresence";
 import { Group }           from "../../models/Group";
 import { GroupTeacher }    from "../../models/GroupTeacher";
 import { GroupMembership } from "../../models/GroupMembership";
@@ -22,6 +23,7 @@ import {
   UpdateTextBlockDto,
   UpdateVideoBlockDto,
   UpdateBlockPositionDto,
+  UpdateBlockPositionsDto,
   CreatePageCommentDto,
 } from "./magazine.schemas";
 
@@ -268,7 +270,12 @@ export async function addPage(groupId: string, userId: string, role: Role) {
     .lean();
   const nextOrder = (lastPage?.order ?? 0) + 1;
 
-  return MagazinePage.create({ magazine: magazine!._id, order: nextOrder });
+  // New pages start in free layout so editors can place cards directly.
+  return MagazinePage.create({
+    magazine: magazine!._id,
+    order: nextOrder,
+    layout: "canvas",
+  });
 }
 
 // ─────────────────────────────────────────
@@ -695,6 +702,56 @@ export async function updateBlockPosition(
   return block;
 }
 
+/**
+ * Persist a batch of drag/resize positions from the free editor in one request.
+ * Editors keep moving blocks locally and only call this when they press "حفظ".
+ */
+export async function updateBlockPositions(
+  groupId: string,
+  userId:  string,
+  role:    Role,
+  dto:     UpdateBlockPositionsDto
+) {
+  const { magazine, isEditor } = await resolveMagazineAccess(groupId, userId, role);
+  assertEditor(isEditor);
+
+  const blockIds = [...new Set(dto.positions.map((item) => item.blockId))];
+
+  // Reject cross-magazine ids before writing anything.
+  const owned = await MagazineBlock.find({
+    _id:      { $in: blockIds },
+    magazine: magazine!._id,
+  })
+    .select("_id")
+    .lean();
+
+  if (owned.length !== blockIds.length) {
+    throw ApiError.badRequest("بعض العناصر لا تنتمي لهذه المجلة");
+  }
+
+  const now = new Date();
+  await MagazineBlock.bulkWrite(
+    dto.positions.map((item) => {
+      const set: Record<string, number | Date> = { updatedAt: now };
+      if (item.canvasX  !== undefined) set.canvasX  = item.canvasX;
+      if (item.canvasY  !== undefined) set.canvasY  = item.canvasY;
+      if (item.canvasW  !== undefined) set.canvasW  = item.canvasW;
+      if (item.canvasH  !== undefined) set.canvasH  = item.canvasH;
+      if (item.zIndex   !== undefined) set.zIndex   = item.zIndex;
+      if (item.rotation !== undefined) set.rotation = item.rotation;
+
+      return {
+        updateOne: {
+          filter: { _id: item.blockId, magazine: magazine!._id },
+          update: { $set: set },
+        },
+      };
+    })
+  );
+
+  return { success: true, saved: dto.positions.length };
+}
+
 // ─────────────────────────────────────────
 // 13b. Social: likes + comments on pages
 // ─────────────────────────────────────────
@@ -872,4 +929,90 @@ export async function sendMessage(
   return MagazineMessage.findById(msg._id)
     .populate("author", "name avatarUrl role")
     .lean();
+}
+
+// ─────────────────────────────────────────
+// 16. Editor presence ("who is editing now")
+// ─────────────────────────────────────────
+
+/** Editors whose last heartbeat is older than this are no longer shown. */
+const PRESENCE_ACTIVE_WINDOW_MS = 25_000;
+
+export interface MagazineActiveEditor {
+  userId:    string;
+  name:      string;
+  avatarUrl: string | null;
+  role:      Role;
+}
+
+/**
+ * Refresh the caller's presence and return the other editors currently inside
+ * the magazine editor. Used for the "someone else is editing" warning.
+ */
+export async function heartbeatPresence(
+  groupId: string,
+  userId:  string,
+  role:    Role
+): Promise<{ others: MagazineActiveEditor[] }> {
+  const { magazine, isEditor } = await resolveMagazineAccess(groupId, userId, role);
+  if (!isEditor) throw ApiError.forbidden("المحرر متاح لمسؤولي المجلة فقط");
+
+  const now = new Date();
+  try {
+    await MagazinePresence.updateOne(
+      { magazine: magazine!._id, user: userId },
+      { $set: { lastSeen: now, group: magazine!.group } },
+      { upsert: true }
+    );
+  } catch (err: unknown) {
+    // Two tabs can race the same upsert — retry as a plain update.
+    if ((err as { code?: number }).code !== 11000) throw err;
+    await MagazinePresence.updateOne(
+      { magazine: magazine!._id, user: userId },
+      { $set: { lastSeen: now, group: magazine!.group } }
+    );
+  }
+
+  const since = new Date(Date.now() - PRESENCE_ACTIVE_WINDOW_MS);
+  const active = await MagazinePresence.find({
+    magazine: magazine!._id,
+    user:     { $ne: userId },
+    lastSeen: { $gte: since },
+  })
+    .populate<{
+      user: {
+        _id:        mongoose.Types.ObjectId;
+        name:       string;
+        avatarUrl?: string | null;
+        role:       Role;
+      };
+    }>("user", "name avatarUrl role")
+    .sort({ lastSeen: 1 })
+    .lean();
+
+  return {
+    others: active.flatMap((entry) => {
+      if (!entry.user) return [];
+      return [{
+        userId:    String(entry.user._id),
+        name:      entry.user.name,
+        avatarUrl: entry.user.avatarUrl ?? null,
+        role:      entry.user.role,
+      }];
+    }),
+  };
+}
+
+/** Remove the caller's presence when they leave the editor. */
+export async function leavePresence(
+  groupId: string,
+  userId:  string,
+  role:    Role
+) {
+  const { magazine } = await resolveMagazineAccess(groupId, userId, role);
+  await MagazinePresence.deleteOne({
+    magazine: magazine!._id,
+    user:     userId,
+  });
+  return { success: true };
 }

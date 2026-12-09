@@ -75,6 +75,7 @@ export default async function StudentMagazinePage({
           </p>
         ) : (
           <MagazineGroupView
+            key={groupId}
             groupId={groupId}
             magazineData={magazineData}
             initialMessages={initialMessages}

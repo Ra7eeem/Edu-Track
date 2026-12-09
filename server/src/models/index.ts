@@ -49,11 +49,13 @@ export { MagazineBlock } from "./MagazineBlock";
 export { MagazineMessage } from "./MagazineMessage";
 export { MagazineLike } from "./MagazineLike";
 export { MagazineComment } from "./MagazineComment";
+export { MagazinePresence } from "./MagazinePresence";
 export type { IMagazine } from "./Magazine";
 export type { IMagazinePage, MagazinePageTheme } from "./MagazinePage";
 export type { IMagazineBlock, BlockAlign, BlockTextStyle } from "./MagazineBlock";
 export type { IMagazineLike } from "./MagazineLike";
 export type { IMagazineComment } from "./MagazineComment";
+export type { IMagazinePresence } from "./MagazinePresence";
 
 export { Course } from "./Course";
 export type { ICourse } from "./Course";

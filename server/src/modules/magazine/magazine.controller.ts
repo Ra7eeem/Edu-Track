@@ -14,6 +14,7 @@ import {
   UpdateTextBlockDto,
   UpdateVideoBlockDto,
   UpdateBlockPositionDto,
+  UpdateBlockPositionsDto,
   CreatePageCommentDto,
   SendMessageDto,
   createVideoBlockSchema,
@@ -234,6 +235,16 @@ export const updateBlockPosition = asyncHandler(async (req: Request, res: Respon
   sendSuccess(res, block);
 });
 
+export const updateBlockPositions = asyncHandler(async (req: Request, res: Response) => {
+  const result = await Svc.updateBlockPositions(
+    p(req.params.groupId),
+    req.user!.userId,
+    req.user!.role,
+    req.body as UpdateBlockPositionsDto
+  );
+  sendSuccess(res, result, 200, "تم حفظ المواضع");
+});
+
 export const deleteBlock = asyncHandler(async (req: Request, res: Response) => {
   const result = await Svc.deleteBlock(
     p(req.params.groupId),
@@ -315,4 +326,26 @@ export const sendMessage = asyncHandler(async (req: Request, res: Response) => {
     (req.body as SendMessageDto).content
   );
   sendSuccess(res, msg, 201);
+});
+
+// ─────────────────────────────────────────
+// Editor presence
+// ─────────────────────────────────────────
+
+export const heartbeatPresence = asyncHandler(async (req: Request, res: Response) => {
+  const result = await Svc.heartbeatPresence(
+    p(req.params.groupId),
+    req.user!.userId,
+    req.user!.role
+  );
+  sendSuccess(res, result);
+});
+
+export const leavePresence = asyncHandler(async (req: Request, res: Response) => {
+  const result = await Svc.leavePresence(
+    p(req.params.groupId),
+    req.user!.userId,
+    req.user!.role
+  );
+  sendSuccess(res, result);
 });

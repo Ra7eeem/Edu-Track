@@ -33,31 +33,44 @@ export default async function StudentMagazinePage({
     ? toPaginatedArray<ApiGroup>(groupsRes.value)
     : []
 
-  const activeGroup =
-    groups.find((g) => resolveId(g) === qGroupId) ?? groups[0] ?? null
-  const groupId = activeGroup ? resolveId(activeGroup) : ""
-
   const unread = notifsRes.status === "fulfilled"
     ? toPaginatedArray(notifsRes.value).filter((n) => !n.isRead).length
     : 0
 
+  const requestedGroup =
+    groups.find((g) => resolveId(g) === qGroupId) ?? groups[0] ?? null
+
+  let activeGroup = requestedGroup
   let magazineData: ApiMagazineData | null = null
+
+  if (requestedGroup) {
+    magazineData = await getMagazineApi(resolveId(requestedGroup)).catch(() => null)
+
+    // Without an explicit choice, open the first group that actually has a
+    // visible magazine instead of landing on an empty/unpublished one.
+    if (!qGroupId && !magazineData) {
+      for (const group of groups) {
+        if (group === requestedGroup) continue
+        const data = await getMagazineApi(resolveId(group)).catch(() => null)
+        if (data) {
+          activeGroup = group
+          magazineData = data
+          break
+        }
+      }
+    }
+  }
+
+  const groupId = activeGroup ? resolveId(activeGroup) : ""
   let initialMessages: ApiMagazineMessage[] = []
 
-  if (groupId) {
+  // Only editors can access the chat. Keep that failure isolated so readers
+  // still get the published pages.
+  if (groupId && magazineData?.isEditor) {
     try {
-      magazineData = await getMagazineApi(groupId)
+      initialMessages = await getMagazineMessagesApi(groupId, 50)
     } catch {
-      magazineData = null
-    }
-    // Only editors can access the chat. Keep that failure isolated so readers
-    // still get the published pages.
-    if (magazineData?.isEditor) {
-      try {
-        initialMessages = await getMagazineMessagesApi(groupId, 50)
-      } catch {
-        initialMessages = []
-      }
+      initialMessages = []
     }
   }
 

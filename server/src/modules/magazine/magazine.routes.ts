@@ -14,6 +14,7 @@ import {
   updateTextBlockSchema,
   updateVideoBlockSchema,
   updateBlockPositionSchema,
+  updateBlockPositionsSchema,
   createPageCommentSchema,
   sendMessageSchema,
 } from "./magazine.schemas";
@@ -67,6 +68,7 @@ magazineRouter.put(
 );
 
 // Block-level ops
+magazineRouter.patch ("/blocks/positions",         validate(updateBlockPositionsSchema), Ctrl.updateBlockPositions);
 magazineRouter.patch ("/blocks/:blockId/text",     validate(updateTextBlockSchema),     Ctrl.updateTextBlock);
 magazineRouter.patch ("/blocks/:blockId/media",    validate(updateVideoBlockSchema),    Ctrl.updateMediaBlockMeta);
 magazineRouter.patch ("/blocks/:blockId/position", validate(updateBlockPositionSchema), Ctrl.updateBlockPosition);
@@ -75,3 +77,7 @@ magazineRouter.delete("/blocks/:blockId",          Ctrl.deleteBlock);
 // ── Chat ──────────────────────────────────────────────────
 magazineRouter.get ("/chat",          Ctrl.getMessages);
 magazineRouter.post("/chat",          validate(sendMessageSchema), Ctrl.sendMessage);
+
+// ── Editor presence ────────────────────────────────────────
+magazineRouter.post  ("/presence", Ctrl.heartbeatPresence);
+magazineRouter.delete("/presence", Ctrl.leavePresence);

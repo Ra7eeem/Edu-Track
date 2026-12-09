@@ -1,12 +1,13 @@
 "use client"
 
-import { useEffect, useRef, useState, useTransition } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Rnd } from "react-rnd"
-import { GripVertical, Loader2 } from "lucide-react"
+import { GripVertical, Loader2, RotateCcw, Save } from "lucide-react"
 import { cn } from "@/shared/lib/tailwind-cn"
+import { Button } from "@/shared/components/ui/button"
 import {
-  updateBlockPositionAction,
-  type BlockPosition,
+  updateBlockPositionsAction,
+  type BlockPositionUpdate,
 } from "@/features/teacher/actions/magazine.action"
 import type { ApiMagazineBlock } from "@/shared/types/api"
 
@@ -134,14 +135,14 @@ export function MagazineCanvasEditor({
   blocks:      ApiMagazineBlock[]
   renderBlock: (block: ApiMagazineBlock) => React.ReactNode
   className?:  string
-  onSaved?:    () => void
+  onSaved?:    () => Promise<void> | void
 }) {
   const containerRef = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ width: 0, height: 0 })
   const [overrides, setOverrides] = useState<Record<string, CanvasRect>>({})
   const [err, setErr] = useState("")
-  const [savingId, setSavingId] = useState<string | null>(null)
-  const [, startSave] = useTransition()
+  const [saving, setSaving] = useState(false)
+  const [savedCount, setSavedCount] = useState(0)
 
   useEffect(() => {
     const element = containerRef.current
@@ -157,39 +158,100 @@ export function MagazineCanvasEditor({
     return () => observer.disconnect()
   }, [])
 
-  const persist = (block: ApiMagazineBlock, rect: CanvasRect) => {
+  /** Keep the move local until the editor presses "حفظ المواضع". */
+  const stage = (block: ApiMagazineBlock, rect: CanvasRect) => {
     setOverrides(prev => ({ ...prev, [block._id]: rect }))
     setErr("")
-    setSavingId(block._id)
+    setSavedCount(0)
+  }
 
-    const dto: BlockPosition = {
+  const dirtyCount = Object.keys(overrides).length
+
+  const saveAll = async () => {
+    if (dirtyCount === 0 || saving) return
+    setSaving(true)
+    setErr("")
+
+    const positions: BlockPositionUpdate[] = Object.entries(overrides).map(([blockId, rect]) => ({
+      blockId,
       canvasX:  round(rect.x),
       canvasY:  round(rect.y),
       canvasW:  round(rect.w),
       canvasH:  Math.round(rect.h),
       zIndex:   Math.round(rect.z),
       rotation: round(rect.rotation),
+    }))
+
+    const result = await updateBlockPositionsAction(groupId, positions)
+    if (result.error) {
+      setErr(result.error)
+      setSaving(false)
+      return
     }
 
-    startSave(async () => {
-      const result = await updateBlockPositionAction(groupId, block._id, dto)
-      if (result.error) {
-        setErr(result.error)
-      } else {
-        onSaved?.()
-      }
-      setSavingId(current => current === block._id ? null : current)
-    })
+    // Wait for the refreshed server data before dropping local overrides so
+    // the blocks do not snap back to their old spots for a frame.
+    await onSaved?.()
+    setOverrides({})
+    setSavedCount(positions.length)
+    setSaving(false)
+  }
+
+  const discard = () => {
+    setOverrides({})
+    setErr("")
+    setSavedCount(0)
   }
 
   const ready = size.width > 0 && size.height > 0
   const scale = ready ? size.width / CANVAS_REF_WIDTH : 1
 
   return (
-    <div className="space-y-1.5">
-      <p className="text-[11px] text-muted-foreground">
-        اسحب العنصر من الشريط العلوي لتحريكه، ومن الزوايا لتغيير حجمه.
-      </p>
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/60 bg-card px-3 py-2">
+        <div className="min-w-0">
+          <p className="text-[11px] font-medium text-foreground">التحرير الحر — اسحب العناصر</p>
+          <p className="text-[11px] text-muted-foreground">
+            حرّك من الشريط العلوي وغيّر الحجم من الزوايا، ثم اضغط «حفظ المواضع».
+          </p>
+        </div>
+        <div className="flex items-center gap-1.5">
+          {savedCount > 0 && dirtyCount === 0 && (
+            <span className="text-[11px] font-medium text-emerald-600">
+              تم حفظ {savedCount} عنصر
+            </span>
+          )}
+          {dirtyCount > 0 && (
+            <>
+              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:bg-amber-950/40 dark:text-amber-400">
+                {dirtyCount} تغيير غير محفوظ
+              </span>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={discard}
+                disabled={saving}
+                className="h-7 gap-1 px-2 text-[11px]"
+              >
+                <RotateCcw className="size-3" />
+                تراجع
+              </Button>
+            </>
+          )}
+          <Button
+            type="button"
+            size="sm"
+            onClick={saveAll}
+            disabled={dirtyCount === 0 || saving}
+            className="h-7 gap-1 px-2.5 text-[11px]"
+          >
+            {saving ? <Loader2 className="size-3 animate-spin" /> : <Save className="size-3" />}
+            حفظ المواضع
+          </Button>
+        </div>
+      </div>
+
       {err && <p role="alert" className="text-xs text-destructive">{err}</p>}
 
       <div
@@ -213,6 +275,17 @@ export function MagazineCanvasEditor({
             backgroundSize: "10% 7.07%",
           }}
         />
+
+        {blocks.length === 0 && (
+          <div className="absolute inset-0 grid place-items-center p-6 text-center">
+            <div className="rounded-xl border border-dashed border-border/70 bg-card/80 px-4 py-3">
+              <p className="text-xs font-medium text-foreground">الصفحة فارغة</p>
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                أضف نصاً أو صورة أو فيديو من الزر بالأسفل، ثم اسحبه هنا.
+              </p>
+            </div>
+          </div>
+        )}
 
         {ready && blocks.map((block, index) => {
           const rect = overrides[block._id] ?? resolveCanvasRect(block, index)
@@ -238,12 +311,12 @@ export function MagazineCanvasEditor({
                 topRight:    CORNER_HANDLE,
                 topLeft:     CORNER_HANDLE,
               }}
-              onDragStop={(_, data) => persist(block, {
+              onDragStop={(_, data) => stage(block, {
                 ...rect,
                 x: clamp((data.x / size.width) * 100, 0, 90),
                 y: clamp((data.y / size.height) * 100, 0, 90),
               })}
-              onResizeStop={(_, __, element, ___, position) => persist(block, {
+              onResizeStop={(_, __, element, ___, position) => stage(block, {
                 ...rect,
                 x: clamp((position.x / size.width) * 100, 0, 90),
                 y: clamp((position.y / size.height) * 100, 0, 90),
@@ -256,8 +329,8 @@ export function MagazineCanvasEditor({
               <div
                 className={cn(
                   "relative h-full w-full overflow-hidden rounded-lg border bg-card/95 shadow-sm transition-shadow",
-                  savingId === block._id
-                    ? "border-primary/60 ring-2 ring-primary/20"
+                  overrides[block._id]
+                    ? "border-amber-400 ring-2 ring-amber-200/60"
                     : "border-border/70 group-hover:border-primary/50"
                 )}
                 style={rotationStyle(rect.rotation)}
@@ -265,8 +338,8 @@ export function MagazineCanvasEditor({
                 <div className="magazine-drag-handle flex h-6 cursor-move items-center gap-1 border-b border-border/50 bg-primary/10 px-2 text-[10px] font-semibold text-primary">
                   <GripVertical className="size-3 shrink-0" />
                   <span className="truncate">{BLOCK_LABEL[block.kind]}</span>
-                  {savingId === block._id && (
-                    <Loader2 className="ms-auto size-3 shrink-0 animate-spin" />
+                  {overrides[block._id] && (
+                    <span className="ms-auto size-1.5 shrink-0 rounded-full bg-amber-500" aria-label="تغيير غير محفوظ" />
                   )}
                 </div>
                 <div className="h-[calc(100%-1.5rem)] w-full overflow-hidden p-1.5">

@@ -1019,6 +1019,7 @@ function PageSection({
   const [open, setOpen]       = useState(true)
   const [addOpen, setAddOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [layoutErr, setLayoutErr] = useState("")
   const [pending, start]      = useTransition()
   const theme = page.theme ?? "paper"
   const isCanvas = (page.layout ?? "flow") === "canvas"
@@ -1043,6 +1044,16 @@ function PageSection({
   const del = () => {
     if (!confirm("حذف هذه الصفحة وكل محتوياتها؟")) return
     start(async () => { await deleteMagazinePageAction(groupId, page._id); await onRefresh() })
+  }
+
+  /** One click from the page body into the drag-and-drop editor. */
+  const enableCanvas = () => {
+    setLayoutErr("")
+    start(async () => {
+      const result = await updateMagazinePageAction(groupId, page._id, { layout: "canvas" })
+      if (result.error) setLayoutErr(result.error)
+      else await onRefresh()
+    })
   }
 
   return (

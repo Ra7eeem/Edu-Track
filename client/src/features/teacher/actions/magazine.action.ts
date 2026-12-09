@@ -452,6 +452,38 @@ const blockPositionSchema = z.object({
 })
 
 export type BlockPosition = z.infer<typeof blockPositionSchema>
+export type BlockPositionUpdate = BlockPosition & { blockId: string }
+
+const blockPositionsSchema = z.object({
+  positions: z
+    .array(blockPositionSchema.extend({ blockId: z.string().min(1) }))
+    .min(1)
+    .max(200),
+})
+
+/** Persist every pending drag/resize from the free editor in one request. */
+export async function updateBlockPositionsAction(
+  groupId:   string,
+  positions: BlockPositionUpdate[]
+): Promise<MagazineActionState & { saved?: number }> {
+  const parsed = blockPositionsSchema.safeParse({ positions })
+  if (!parsed.success) return { error: "بيانات غير صالحة" }
+  const auth = await getAuthHeader()
+  if (!auth.Authorization) return { error: "غير مصرح" }
+  try {
+    const res = await fetch(`${BASE_API_URL}/api/groups/${groupId}/magazine/blocks/positions`, {
+      method:  "PATCH",
+      headers: { ...HEADERS.JsonBody, ...auth },
+      body:    JSON.stringify(parsed.data),
+    })
+    const json: ApiResponse<{ success: boolean; saved: number }> = await res.json()
+    if (!res.ok || !json.success) return { error: json.message || "حدث خطأ" }
+    revalidateMagazine(groupId)
+    return { success: true, saved: json.data.saved }
+  } catch (e: unknown) {
+    return { error: (e as Error).message ?? "حدث خطأ غير متوقع" }
+  }
+}
 
 export async function updateBlockPositionAction(
   groupId: string,
