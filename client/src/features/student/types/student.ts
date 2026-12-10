@@ -24,7 +24,12 @@ export interface StudentRankEntry {
 }
 
 export interface StudentDashboardData {
-  student: ApiUser
+  student: ApiUser & {
+    activeTheme?: string | null
+    activeAnimation?: string | null
+    ownedShopItems?: string[]
+  }
+  balance?: number
   groups: ApiGroup[]
   notifications: { isRead: boolean }[]
   unreadCount: number
@@ -53,6 +58,21 @@ export interface StudentDashboardData {
     alreadyAnswered: boolean
     isCorrect?: boolean | null
   } | null
+  unwatchedLessons?: {
+    _id: string
+    title: string
+    courseTitle?: string
+    youtubeVideoId?: string
+    createdAt: string
+  }[]
+  pendingExams?: {
+    _id: string
+    title: string
+    dueDate?: string | null
+    durationMinutes?: number | null
+    questionCount: number
+    createdAt: string
+  }[]
 }
 
 export interface StudentAttendanceRecord {

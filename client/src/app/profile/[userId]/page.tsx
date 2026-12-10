@@ -1,0 +1,102 @@
+import Link from "next/link"
+import { redirect } from "next/navigation"
+import { ArrowRight, Trophy } from "lucide-react"
+import { getSessionData } from "@/shared/lib/session"
+import { BASE_API_URL, HEADERS } from "@/shared/constant/api.constant"
+import { getAuthHeader } from "@/shared/lib/auth-header"
+import { ProfileHeroCard } from "@/features/store/components/profile-hero-card"
+import type { ApiResponse } from "@/shared/types/api"
+
+interface PublicProfileResponse {
+  student: {
+    _id:              string
+    name:             string
+    grade?:           string
+    activeTheme?:     string | null
+    activeAnimation?: string | null
+  }
+  totalScore:    number
+  currentStreak: number
+  longestStreak: number
+  groupsCount:   number
+}
+
+async function fetchPublicProfile(userId: string): Promise<PublicProfileResponse | null> {
+  try {
+    const authHeader = await getAuthHeader()
+    const res = await fetch(`${BASE_API_URL}/api/store/profile/${userId}`, {
+      headers: { ...HEADERS.JsonBody, ...authHeader },
+      cache: "no-store",
+    })
+    if (!res.ok) return null
+    const json: ApiResponse<PublicProfileResponse> = await res.json()
+    return json.data ?? null
+  } catch {
+    return null
+  }
+}
+
+export default async function PublicStudentProfilePage({
+  params,
+}: {
+  params: Promise<{ userId: string }>
+}) {
+  const { userId } = await params
+  const session = await getSessionData()
+  if (!session) redirect(`/login?from=/profile/${userId}`)
+
+  const data = await fetchPublicProfile(userId)
+
+  return (
+    <main className="min-h-screen bg-background px-4 py-6 sm:px-6">
+      <div className="mx-auto max-w-lg space-y-5">
+        <div className="flex items-center justify-between">
+          <Link
+            href={session.role === "TEACHER" ? "/teacher/dashboard" : "/student/ranking"}
+            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3.5 py-1.5 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+          >
+            <ArrowRight className="size-3.5" />
+            رجوع
+          </Link>
+        </div>
+
+        {!data ? (
+          <div className="rounded-3xl border border-border bg-card p-10 text-center text-sm text-muted-foreground">
+            تعذر العثور على ملف الطالب.
+          </div>
+        ) : (
+          <>
+            <ProfileHeroCard
+              name={data.student.name}
+              subtitle={data.student.grade || "طالب في المنصة"}
+              activeTheme={data.student.activeTheme}
+              activeAnimation={data.student.activeAnimation}
+            />
+
+            <div className="grid grid-cols-3 gap-3">
+              <div className="rounded-2xl border border-border/60 bg-card p-4 text-center shadow-sm">
+                <Trophy className="mx-auto size-5 text-primary" />
+                <p className="mt-1 font-display text-xl font-bold text-primary">{data.totalScore}</p>
+                <p className="text-[11px] text-muted-foreground">إجمالي النقاط</p>
+              </div>
+              <div className="rounded-2xl border border-amber-300/50 bg-card p-4 text-center shadow-sm">
+                <p className="text-lg">🔥</p>
+                <p className="mt-0.5 font-display text-xl font-bold text-amber-600 dark:text-amber-400">
+                  {data.currentStreak}
+                </p>
+                <p className="text-[11px] text-muted-foreground">السلسلة الحالية</p>
+              </div>
+              <div className="rounded-2xl border border-primary/30 bg-card p-4 text-center shadow-sm">
+                <p className="text-lg">🏆</p>
+                <p className="mt-0.5 font-display text-xl font-bold text-primary">
+                  {data.longestStreak}
+                </p>
+                <p className="text-[11px] text-muted-foreground">أطول سلسلة</p>
+              </div>
+            </div>
+          </>
+        )}
+      </div>
+    </main>
+  )
+}

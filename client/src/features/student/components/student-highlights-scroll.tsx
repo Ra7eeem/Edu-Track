@@ -214,46 +214,6 @@ export function StudentHighlightsScroll({
             </div>
           </div>
         )}
-
-        {/* 6: Daily Question Card */}
-        <div
-          onClick={onOpenDailyQuestion}
-          className="group flex w-60 shrink-0 snap-start flex-col justify-between rounded-3xl border border-accent/40 bg-gradient-to-br from-accent/15 via-card to-background p-4 shadow-sm cursor-pointer hover:border-accent hover:shadow-md transition-all"
-        >
-          <div className="flex items-start justify-between">
-            <span className="flex items-center gap-1 rounded-full bg-accent/20 px-2.5 py-0.5 text-[10px] font-bold text-heading">
-              <HelpCircle className="size-3 text-accent" />
-              سؤال اليوم
-            </span>
-            {todayQuestion?.alreadyAnswered ? (
-              <span className="flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-600">
-                <CheckCircle2 className="size-3" />
-                تم الحل
-              </span>
-            ) : (
-              <span className="relative flex size-2.5">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
-                <span className="relative inline-flex rounded-full size-2.5 bg-amber-500" />
-              </span>
-            )}
-          </div>
-
-          <div className="my-3">
-            <p className="font-display text-sm font-bold text-foreground">
-              {todayQuestion?.alreadyAnswered
-                ? "أحسنت! أتممت سؤال اليوم"
-                : "أجب عن سؤال اليوم المعرفي"}
-            </p>
-            <p className="text-[11px] text-muted-foreground mt-0.5">
-              سؤال يومي لتثبيت معلوماتك ومراجعة الدروس
-            </p>
-          </div>
-
-          <div className="flex items-center justify-between border-t border-border/40 pt-2 text-xs text-accent font-bold group-hover:underline">
-            <span>{todayQuestion?.alreadyAnswered ? "مراجعة الإجابة" : "أجب الآن"}</span>
-            <ArrowUpRight className="size-3.5" />
-          </div>
-        </div>
       </div>
     </div>
   )

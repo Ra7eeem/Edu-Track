@@ -15,6 +15,10 @@ export interface IUser extends Document {
   phone?: string;
   grade?: Grade;
   isActive: boolean;
+  spentCoins: number;
+  ownedShopItems: string[];
+  activeTheme?: string | null;
+  activeAnimation?: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -67,6 +71,23 @@ const userSchema = new Schema<IUser>(
     isActive: {
       type: Boolean,
       default: true,
+    },
+    spentCoins: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    ownedShopItems: {
+      type: [String],
+      default: [],
+    },
+    activeTheme: {
+      type: String,
+      default: null,
+    },
+    activeAnimation: {
+      type: String,
+      default: null,
     },
   },
   {

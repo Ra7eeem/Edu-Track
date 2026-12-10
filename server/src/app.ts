@@ -25,6 +25,7 @@ import { classTaskRouter } from "./modules/class-tasks/class-task.routes";
 import { dailyQuestionRouter } from "./modules/daily-questions/daily-question.routes";
 import { courseRouter, lessonRouter } from "./modules/courses/courses.routes";
 import { magazineRouter } from "./modules/magazine/magazine.routes";
+import { storeRouter } from "./modules/store/store.routes";
 
 import swaggerUi from "swagger-ui-express";
 import { swaggerSpec } from "./docs/swagger";
@@ -143,6 +144,7 @@ app.use("/uploads", express.static(path.resolve(env.UPLOAD_DIR)));
 // so req.user.userId is available when userLimiter runs (per-user counting).
 app.use("/api/auth",          authRouter);
 app.use("/api/admin",         adminRouter);
+app.use("/api/store",         storeRouter);
 app.use("/api/teacher",       teacherRouter);
 app.use("/api/groups",        groupRouter);
 app.use("/api/students",      studentRouter);

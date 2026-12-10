@@ -6,6 +6,7 @@ import { ApiRankingEntry, resolveId } from "@/shared/types/api"
 import { cn } from "@/shared/lib/tailwind-cn"
 import { useQueryClient } from "@tanstack/react-query"
 import { useState, useTransition, useRef } from "react"
+import Link from "next/link"
 import { Gift, RefreshCcw, X } from "lucide-react"
 import { Button } from "@/shared/components/ui/button"
 
@@ -250,7 +251,12 @@ export function RankingClient({ groupId, initialRanking, currentMonth, currentYe
                     </span>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5">
-                        <p className="truncate text-sm font-medium">{entry.student.name}</p>
+                        <Link
+                          href={`/profile/${sid}`}
+                          className="truncate text-sm font-medium hover:text-primary hover:underline"
+                        >
+                          {entry.student.name}
+                        </Link>
                         {(entry.currentStreak ?? 0) >= 2 && (
                           <span
                             title={`سلسلة حضور متتالي: ${entry.currentStreak} حصص`}

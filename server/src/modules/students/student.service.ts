@@ -114,16 +114,23 @@ export async function getDashboard(studentId: string) {
   let top3:    unknown[] = [];
   let myTeam:  unknown   = null;
   let todayQuestionStatus: unknown = null;
+  let unwatchedLessons: unknown[] = [];
+  let pendingExams: unknown[] = [];
+
+  const { StudentScore: MS } = await import("../../models/StudentScore");
 
   if (groupId) {
-    const { StudentScore: MS } = await import("../../models/StudentScore");
     const { Team }             = await import("../../models/Team");
     const { DailyQuestion }    = await import("../../models/DailyQuestion");
     const { DailyAnswer }      = await import("../../models/DailyAnswer");
+    const { Lesson }           = await import("../../models/Lesson");
+    const { LessonProgress }   = await import("../../models/LessonProgress");
+    const { Assignment, AssignmentType } = await import("../../models/Assignment");
+    const { ExamSubmission }   = await import("../../models/ExamSubmission");
 
     const todayDate = new Date().toISOString().split("T")[0];
 
-    const [postsRaw, allScores, myTeamDoc, allTeams, dq] = await Promise.all([
+    const [postsRaw, allScores, myTeamDoc, allTeams, dq, recentLessons, recentExams] = await Promise.all([
       Post.find({ group: groupId })
         .sort({ createdAt: -1 })
         .limit(3)
@@ -136,7 +143,65 @@ export async function getDashboard(studentId: string) {
       Team.findOne({ classroom: groupId, members: studentId, isActive: true }).lean(),
       Team.find({ classroom: groupId, isActive: true }).sort({ currentCycleScore: -1 }).lean(),
       DailyQuestion.findOne({ classroom: groupId, date: todayDate, isActive: true }).lean(),
+      Lesson.find({ classroom: groupId, isActive: true })
+        .populate("course", "title")
+        .sort({ createdAt: -1 })
+        .limit(15)
+        .lean(),
+      Assignment.find({ group: groupId, type: AssignmentType.EXAM, isHidden: { $ne: true } })
+        .sort({ createdAt: -1 })
+        .limit(10)
+        .lean(),
     ]);
+
+    if (recentLessons.length > 0) {
+      const lessonIds = recentLessons.map((l) => l._id);
+      const completedProgress = await LessonProgress.find({
+        student: studentId,
+        lesson: { $in: lessonIds },
+        isCompleted: true,
+      })
+        .select("lesson")
+        .lean();
+      const completedSet = new Set(completedProgress.map((p) => String(p.lesson)));
+      unwatchedLessons = recentLessons
+        .filter((l) => !completedSet.has(String(l._id)))
+        .slice(0, 5)
+        .map((l) => ({
+          _id: l._id,
+          title: l.title,
+          courseTitle: (l.course as any)?.title ?? "",
+          youtubeVideoId: l.youtubeVideoId,
+          createdAt: l.createdAt,
+        }));
+    }
+
+    if (recentExams.length > 0) {
+      const examIds = recentExams.map((e) => e._id);
+      const submissions = await ExamSubmission.find({
+        student: studentId,
+        assignment: { $in: examIds },
+      })
+        .select("assignment")
+        .lean();
+      const submittedSet = new Set(submissions.map((s) => String(s.assignment)));
+      const now = new Date();
+      pendingExams = recentExams
+        .filter((e) => {
+          if (submittedSet.has(String(e._id))) return false;
+          if (e.availableTo && new Date(e.availableTo) < now) return false;
+          return true;
+        })
+        .slice(0, 5)
+        .map((e) => ({
+          _id: e._id,
+          title: e.title,
+          dueDate: e.dueDate,
+          durationMinutes: e.durationMinutes,
+          questionCount: (e.questions ?? []).length,
+          createdAt: e.createdAt,
+        }));
+    }
 
     posts = postsRaw;
 
@@ -193,11 +258,16 @@ export async function getDashboard(studentId: string) {
     }
   }
 
-  const unreadCount = await (await import("../../models/Notification"))
-    .Notification.countDocuments({ user: studentId, isRead: false });
+  const [unreadCount, allMyScores] = await Promise.all([
+    (await import("../../models/Notification")).Notification.countDocuments({ user: studentId, isRead: false }),
+    MS.find({ student: studentId }).select("score").lean(),
+  ]);
+  const totalEarnedCoins = allMyScores.reduce((sum, s) => sum + (s.score ?? 0), 0);
+  const balance = Math.max(0, totalEarnedCoins - ((student as any).spentCoins ?? 0));
 
   return {
     student,
+    balance,
     groups:       memberships.map(m => m.group),
     notifications: recentNotifs,
     unreadCount,
@@ -207,5 +277,7 @@ export async function getDashboard(studentId: string) {
     top3,
     myTeam,
     todayQuestion: todayQuestionStatus,
+    unwatchedLessons,
+    pendingExams,
   };
 }

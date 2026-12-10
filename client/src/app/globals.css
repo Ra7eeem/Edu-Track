@@ -416,3 +416,12 @@
     animation: none;
   }
 }
+
+@keyframes profile-shimmer {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(120%);
+  }
+}

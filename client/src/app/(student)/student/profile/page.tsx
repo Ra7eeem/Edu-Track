@@ -15,7 +15,9 @@ import {
   ApiUser,
   resolveId,
 } from "@/shared/types/api"
-import { LogOut } from "lucide-react"
+import { LogOut, ShoppingBag } from "lucide-react"
+import Link from "next/link"
+import { ProfileHeroCard } from "@/features/store/components/profile-hero-card"
 
 export default async function StudentProfilePage() {
   const [profile, groupsResponse, notificationsResponse, scoresResponse] = await Promise.all([
@@ -57,13 +59,23 @@ export default async function StudentProfilePage() {
       />
 
       <div className="mx-auto w-full max-w-lg space-y-5 p-4 sm:p-6">
-        <div className="rounded-2xl border border-border/60 bg-card p-5 text-center shadow-sm">
-          <span className="mx-auto grid size-20 place-items-center rounded-3xl bg-gradient-to-br from-cyan-500 to-cyan-600 text-3xl font-extrabold text-white shadow-lg">
-            {(profile?.name ?? "أ")[0]}
+        <ProfileHeroCard
+          name={profile?.name ?? ""}
+          subtitle={firstGroup?.name}
+          activeTheme={(profile as any)?.activeTheme ?? null}
+          activeAnimation={(profile as any)?.activeAnimation ?? null}
+        />
+
+        <Link
+          href="/student/store"
+          className="flex items-center justify-between rounded-2xl border border-amber-300/50 bg-gradient-to-r from-amber-500/10 to-primary/10 px-4 py-3 text-xs font-bold text-foreground shadow-xs transition-all hover:border-amber-400"
+        >
+          <span className="flex items-center gap-2">
+            <ShoppingBag className="size-4 text-amber-600 dark:text-amber-400" />
+            متجر الثيمات والأنيميشن — خصص مظهر حسابك
           </span>
-          <p className="mt-3 text-base font-bold">{profile?.name}</p>
-          <p className="text-sm text-muted-foreground">{firstGroup?.name}</p>
-        </div>
+          <span className="text-primary">فتح المتجر ←</span>
+        </Link>
 
         {/* Attendance Streak Stats */}
         <div className="grid grid-cols-2 gap-3">

@@ -10,7 +10,7 @@ import { StudentTeamCard } from "@/features/student/components/student-team-card
 import { StudentTaskBar } from "@/features/student/components/student-task-bar"
 import { StudentDashboardHighlights } from "@/features/student/components/student-dashboard-highlights"
 import { RamadanCountdownCard } from "@/shared/components/ramadan-countdown-card"
-import { ArrowLeft, CalendarCheck, Trophy, XCircle } from "lucide-react"
+import { ArrowLeft, BookOpen, CalendarCheck, ClipboardCheck, Coins, PlayCircle, ShoppingBag, Trophy, XCircle } from "lucide-react"
 import Link from "next/link"
 
 export default async function StudentDashboard() {
@@ -31,6 +31,9 @@ export default async function StudentDashboard() {
   const rankData   = data?.rank       ?? null
   const currentStudentId = data?.student ? resolveId(data.student) : (session?.userId ?? "")
   const classroomId = firstGroup ? resolveId(firstGroup) : null
+  const balance = data?.balance ?? 0
+  const unwatchedLessons = data?.unwatchedLessons ?? []
+  const pendingExams = data?.pendingExams ?? []
 
   return (
     <div className="flex flex-col font-sans">
@@ -48,6 +51,141 @@ export default async function StudentDashboard() {
       <div className="mx-auto w-full max-w-2xl space-y-5 p-4 sm:p-6">
         {/* Ramadan Event Countdown */}
         <RamadanCountdownCard />
+
+        {/* Store Balance & Quick Magazine Shortcuts */}
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <Link
+            href="/student/store"
+            className="flex items-center justify-between gap-3 rounded-3xl border border-amber-300/50 bg-gradient-to-br from-amber-500/15 via-card to-background p-4 shadow-sm transition-all hover:border-amber-400 hover:shadow-md"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-amber-500/20 text-amber-600 dark:text-amber-400">
+                <Coins className="size-5" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-[11px] font-medium text-muted-foreground">رصيدك في المتجر</p>
+                <p className="font-display text-lg font-extrabold text-amber-600 dark:text-amber-400">
+                  {balance} نقطة
+                </p>
+              </div>
+            </div>
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-amber-500/15 px-3 py-1.5 text-xs font-bold text-amber-700 dark:text-amber-300">
+              <ShoppingBag className="size-3.5" />
+              المتجر
+            </span>
+          </Link>
+
+          {classroomId && (
+            <Link
+              href={`/student/magazine?groupId=${classroomId}`}
+              className="flex items-center justify-between gap-3 rounded-3xl border border-primary/35 bg-gradient-to-br from-primary/15 via-card to-background p-4 shadow-sm transition-all hover:border-primary hover:shadow-md"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-primary/15 text-primary">
+                  <BookOpen className="size-5" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-[11px] font-medium text-muted-foreground">مجلة المجموعة</p>
+                  <p className="font-display text-base font-bold text-foreground truncate">
+                    تصفح المجلة الآن 📖
+                  </p>
+                </div>
+              </div>
+              <ArrowLeft className="size-4 shrink-0 text-primary" />
+            </Link>
+          )}
+        </div>
+
+        {/* Pending Exams Alert */}
+        {pendingExams.length > 0 && (
+          <section className="space-y-2.5">
+            <div className="flex items-center justify-between px-1">
+              <h2 className="flex items-center gap-1.5 font-display text-sm font-bold text-rose-600 dark:text-rose-400">
+                <ClipboardCheck className="size-4" />
+                امتحانات متاحة الآن ({pendingExams.length})
+              </h2>
+              <Link href="/student/assignments" className="text-xs text-primary hover:underline">
+                كل الامتحانات
+              </Link>
+            </div>
+            <div className="space-y-2">
+              {pendingExams.map((exam) => (
+                <Link
+                  key={exam._id}
+                  href={`/student/exams/${exam._id}`}
+                  className="flex items-center justify-between gap-3 rounded-2xl border border-rose-300/60 bg-gradient-to-r from-rose-500/10 via-card to-background p-4 shadow-sm transition-all hover:border-rose-400 hover:shadow-md"
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="rounded-full bg-rose-500/15 px-2 py-0.5 text-[10px] font-bold text-rose-600 dark:text-rose-400">
+                        📝 امتحان جديد
+                      </span>
+                      {exam.durationMinutes && (
+                        <span className="text-[11px] text-muted-foreground">
+                          {exam.durationMinutes} دقيقة
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-1 font-display text-sm font-bold text-foreground truncate">
+                      {exam.title}
+                    </p>
+                    <p className="text-[11px] text-muted-foreground">
+                      {exam.questionCount} سؤال
+                      {exam.dueDate &&
+                        ` • ينتهي ${new Date(exam.dueDate).toLocaleDateString("ar-EG", { month: "short", day: "numeric" })}`}
+                    </p>
+                  </div>
+                  <span className="shrink-0 rounded-xl bg-rose-600 px-3 py-1.5 text-xs font-bold text-white">
+                    ابدأ الآن
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* New Unwatched Lessons (automatically disappears once watched) */}
+        {unwatchedLessons.length > 0 && (
+          <section className="space-y-2.5">
+            <div className="flex items-center justify-between px-1">
+              <h2 className="flex items-center gap-1.5 font-display text-sm font-bold text-primary">
+                <PlayCircle className="size-4" />
+                دروس جديدة بانتظار المشاهدة ({unwatchedLessons.length})
+              </h2>
+              <Link href="/student/courses" className="text-xs text-primary hover:underline">
+                سلاسل الدروس
+              </Link>
+            </div>
+            <div className="space-y-2">
+              {unwatchedLessons.map((lesson) => (
+                <Link
+                  key={lesson._id}
+                  href={`/student/lessons/${lesson._id}`}
+                  className="flex items-center justify-between gap-3 rounded-2xl border border-primary/35 bg-gradient-to-r from-primary/10 via-card to-background p-4 shadow-sm transition-all hover:border-primary hover:shadow-md"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/15 text-primary">
+                      <PlayCircle className="size-5" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="font-display text-sm font-bold text-foreground truncate">
+                        {lesson.title}
+                      </p>
+                      {lesson.courseTitle && (
+                        <p className="text-[11px] text-muted-foreground truncate">
+                          ضمن سلسلة: {lesson.courseTitle}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  <span className="shrink-0 rounded-xl bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground">
+                    شاهد الآن
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
 
         {/* Module 1 & 3: Interactive Highlights Scroll & Daily Challenge */}
         <StudentDashboardHighlights

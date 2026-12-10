@@ -9,6 +9,7 @@ import {
   LayoutDashboard,
   Newspaper,
   Settings,
+  ShoppingBag,
   Trophy,
   UserCheck,
   Users,
@@ -34,6 +35,7 @@ const studentItems = [
   { label: "المجلة",  href: "/student/magazine",       icon: Newspaper       },
   { label: "الواجبات", href: "/student/assignments",   icon: ClipboardList   },
   { label: "الترتيب", href: "/student/ranking",        icon: Trophy          },
+  { label: "المتجر",  href: "/student/store",          icon: ShoppingBag     },
 ]
 
 const adminItems = [

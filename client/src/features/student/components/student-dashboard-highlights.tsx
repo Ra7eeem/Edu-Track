@@ -1,6 +1,8 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import { HelpCircle, CheckCircle2, ArrowUpRight } from "lucide-react"
+import { cn } from "@/shared/lib/tailwind-cn"
 import {
   StudentHighlightsScroll,
   Top3Student,
@@ -41,6 +43,68 @@ export function StudentDashboardHighlights({
 
   return (
     <>
+      {/* Standalone Daily Question Card (outside horizontal slider) */}
+      {classroomId && (
+        <button
+          type="button"
+          onClick={() => setIsModalOpen(true)}
+          className={cn(
+            "group flex w-full items-center justify-between gap-4 rounded-3xl border p-4 sm:p-5 text-start shadow-sm transition-all cursor-pointer",
+            todayQuestion?.alreadyAnswered
+              ? "border-emerald-300/60 bg-gradient-to-br from-emerald-500/10 via-card to-background hover:border-emerald-400"
+              : "border-accent/50 bg-gradient-to-br from-accent/15 via-card to-background hover:border-accent hover:shadow-md"
+          )}
+        >
+          <div className="flex items-center gap-3.5 min-w-0">
+            <span
+              className={cn(
+                "grid size-12 shrink-0 place-items-center rounded-2xl",
+                todayQuestion?.alreadyAnswered
+                  ? "bg-emerald-500/15 text-emerald-600"
+                  : "bg-accent/20 text-accent"
+              )}
+            >
+              {todayQuestion?.alreadyAnswered ? (
+                <CheckCircle2 className="size-6" />
+              ) : (
+                <HelpCircle className="size-6" />
+              )}
+            </span>
+
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="rounded-full bg-accent/20 px-2.5 py-0.5 text-[10px] font-bold text-heading">
+                  سؤال اليوم
+                </span>
+                {todayQuestion?.alreadyAnswered ? (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-600">
+                    تم الحل ✓
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-600 dark:text-amber-400">
+                    <span className="size-1.5 rounded-full bg-amber-500 animate-pulse" />
+                    متاح الآن
+                  </span>
+                )}
+              </div>
+              <p className="mt-1 font-display text-sm sm:text-base font-bold text-foreground truncate">
+                {todayQuestion?.alreadyAnswered
+                  ? "أحسنت! أتممت سؤال اليوم"
+                  : "أجب عن سؤال اليوم المعرفي"}
+              </p>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                سؤال يومي لتثبيت معلوماتك ومراجعة الدروس
+              </p>
+            </div>
+          </div>
+
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-2xl bg-accent px-3.5 py-2 text-xs font-bold text-accent-foreground shadow-xs group-hover:brightness-110 transition-all">
+            {todayQuestion?.alreadyAnswered ? "مراجعة" : "أجب الآن"}
+            <ArrowUpRight className="size-3.5" />
+          </span>
+        </button>
+      )}
+
       <StudentHighlightsScroll
         currentStudentId={currentStudentId}
         top3={top3}

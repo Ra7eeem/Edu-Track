@@ -1,0 +1,140 @@
+import mongoose from "mongoose";
+import { User } from "../../models/User";
+import { StudentScore } from "../../models/StudentScore";
+import { ApiError } from "../../utils/ApiError";
+import { SHOP_CATALOG, findShopItem } from "./store.catalog";
+
+export async function getStudentBalanceInfo(studentId: string) {
+  const [user, scores] = await Promise.all([
+    User.findById(studentId)
+      .select("spentCoins ownedShopItems activeTheme activeAnimation")
+      .lean(),
+    StudentScore.find({ student: studentId }).select("score").lean(),
+  ]);
+  if (!user) throw ApiError.notFound("المستخدم غير موجود");
+
+  const totalEarned = scores.reduce((sum, s) => sum + (s.score ?? 0), 0);
+  const spentCoins = user.spentCoins ?? 0;
+  const balance = Math.max(0, totalEarned - spentCoins);
+
+  return {
+    balance,
+    totalEarned,
+    spentCoins,
+    ownedItems: user.ownedShopItems ?? [],
+    activeTheme: user.activeTheme ?? null,
+    activeAnimation: user.activeAnimation ?? null,
+  };
+}
+
+export async function getStoreOverview(studentId: string) {
+  const info = await getStudentBalanceInfo(studentId);
+  return {
+    ...info,
+    catalog: SHOP_CATALOG,
+  };
+}
+
+export async function purchaseShopItem(studentId: string, itemId: string) {
+  const item = findShopItem(itemId);
+  if (!item) throw ApiError.notFound("العنصر غير موجود في المتجر");
+
+  const info = await getStudentBalanceInfo(studentId);
+  if (info.ownedItems.includes(itemId)) {
+    throw ApiError.conflict("أنت تمتلك هذا العنصر بالفعل");
+  }
+  if (info.balance < item.price) {
+    throw ApiError.badRequest(
+      `رصيدك الحالي (${info.balance} نقطة) غير كافٍ لشراء "${item.name}" (${item.price} نقطة)`
+    );
+  }
+
+  const equipField = item.kind === "theme" ? "activeTheme" : "activeAnimation";
+  const updated = await User.findByIdAndUpdate(
+    studentId,
+    {
+      $inc: { spentCoins: item.price },
+      $addToSet: { ownedShopItems: itemId },
+      $set: { [equipField]: itemId },
+    },
+    { new: true }
+  ).select("spentCoins ownedShopItems activeTheme activeAnimation");
+
+  if (!updated) throw ApiError.notFound("المستخدم غير موجود");
+
+  return {
+    balance: Math.max(0, info.totalEarned - (updated.spentCoins ?? 0)),
+    totalEarned: info.totalEarned,
+    spentCoins: updated.spentCoins ?? 0,
+    ownedItems: updated.ownedShopItems ?? [],
+    activeTheme: updated.activeTheme ?? null,
+    activeAnimation: updated.activeAnimation ?? null,
+    purchasedItem: item,
+  };
+}
+
+export async function equipShopItem(
+  studentId: string,
+  itemId: string | null,
+  kind: "theme" | "animation"
+) {
+  const field = kind === "theme" ? "activeTheme" : "activeAnimation";
+
+  if (itemId === null) {
+    const updated = await User.findByIdAndUpdate(
+      studentId,
+      { $set: { [field]: null } },
+      { new: true }
+    ).select("activeTheme activeAnimation ownedShopItems spentCoins");
+    if (!updated) throw ApiError.notFound("المستخدم غير موجود");
+    return updated;
+  }
+
+  const item = findShopItem(itemId);
+  if (!item || item.kind !== kind) {
+    throw ApiError.badRequest("عنصر غير صالح");
+  }
+
+  const user = await User.findById(studentId).select("ownedShopItems").lean();
+  if (!user) throw ApiError.notFound("المستخدم غير موجود");
+  if (!(user.ownedShopItems ?? []).includes(itemId)) {
+    throw ApiError.forbidden("يجب شراء هذا العنصر أولاً قبل تفعيله");
+  }
+
+  const updated = await User.findByIdAndUpdate(
+    studentId,
+    { $set: { [field]: itemId } },
+    { new: true }
+  ).select("activeTheme activeAnimation ownedShopItems spentCoins");
+
+  return updated;
+}
+
+export async function getPublicStudentProfile(targetUserId: string) {
+  if (!mongoose.Types.ObjectId.isValid(targetUserId)) {
+    throw ApiError.badRequest("معرّف غير صالح");
+  }
+
+  const [user, scores] = await Promise.all([
+    User.findById(targetUserId)
+      .select("name avatarUrl grade role activeTheme activeAnimation ownedShopItems")
+      .lean(),
+    StudentScore.find({ student: targetUserId })
+      .populate("group", "name")
+      .lean(),
+  ]);
+
+  if (!user) throw ApiError.notFound("المستخدم غير موجود");
+
+  const totalScore = scores.reduce((sum, s) => sum + (s.score ?? 0), 0);
+  const currentStreak = scores.reduce((max, s) => Math.max(max, (s as any).currentStreak ?? 0), 0);
+  const longestStreak = scores.reduce((max, s) => Math.max(max, (s as any).longestStreak ?? 0), 0);
+
+  return {
+    student: user,
+    totalScore,
+    currentStreak,
+    longestStreak,
+    groupsCount: scores.length,
+  };
+}
