@@ -7,7 +7,7 @@ import {
   FileText, ImageIcon, Video, Users, CheckCircle2,
   BookOpen, GripVertical, Loader2, Settings2, Palette,
   AlignStartVertical, AlignCenterVertical, AlignEndVertical,
-  Type, Sparkles, UploadCloud, MoveHorizontal, LayoutGrid, X,
+  Type, Sparkles, UploadCloud, MoveHorizontal, LayoutGrid, X, MousePointer2,
 } from "lucide-react"
 import { Button }   from "@/shared/components/ui/button"
 import { Input }    from "@/shared/components/ui/input"
@@ -1056,6 +1056,15 @@ function PageSection({
     })
   }
 
+  const enableFlow = () => {
+    setLayoutErr("")
+    start(async () => {
+      const result = await updateMagazinePageAction(groupId, page._id, { layout: "flow" })
+      if (result.error) setLayoutErr(result.error)
+      else await onRefresh()
+    })
+  }
+
   return (
     <div className="overflow-hidden rounded-2xl border border-border/60 bg-card shadow-sm">
       {/* Page header */}
@@ -1137,20 +1146,69 @@ function PageSection({
       {/* Blocks */}
       {open && (
         <div className="space-y-3 p-4">
+          {layoutErr && <p role="alert" className="text-xs text-destructive">{layoutErr}</p>}
+
+          {/* Always make the free placement editor discoverable. */}
+          {!isCanvas && (
+            <div className="flex flex-col gap-3 rounded-xl border border-primary/30 bg-gradient-to-r from-primary/5 via-card to-accent/10 p-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-start gap-2.5">
+                <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+                  <MousePointer2 className="size-4" />
+                </span>
+                <div>
+                  <p className="text-sm font-bold text-foreground">
+                    تحرير حر — تحكم في مكان وحجم كل عنصر
+                  </p>
+                  <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
+                    اسحب النصوص والصور والفيديو إلى أي مكان وغيّر أحجامها، ثم اضغط «حفظ المواضع».
+                  </p>
+                </div>
+              </div>
+              <Button
+                type="button"
+                size="sm"
+                onClick={enableCanvas}
+                disabled={pending}
+                className="shrink-0 gap-1.5 text-xs"
+              >
+                {pending ? <Loader2 className="size-3.5 animate-spin" /> : <MousePointer2 className="size-3.5" />}
+                تشغيل التحرير الحر
+              </Button>
+            </div>
+          )}
+
           {page.blocks.length === 0 && (
             <p className="py-4 text-center text-xs text-muted-foreground">
               هذه الصفحة فارغة — أضف نصاً أو صورة أو فيديو
             </p>
           )}
 
+          {isCanvas && (
+            <div className="space-y-2">
+              <MagazineCanvasEditor
+                key={page._id}
+                groupId={groupId}
+                blocks={sortedBlocks}
+                renderBlock={block => <BlockPreview block={block} canvas />}
+                onSaved={onRefresh}
+              />
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={enableFlow}
+                  disabled={pending}
+                  className="rounded px-1.5 py-1 text-[11px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-40"
+                >
+                  العودة للترتيب التلقائي
+                </button>
+              </div>
+            </div>
+          )}
+
           {isCanvas && sortedBlocks.length > 0 && (
-            <MagazineCanvasEditor
-              key={page._id}
-              groupId={groupId}
-              blocks={sortedBlocks}
-              renderBlock={block => <BlockPreview block={block} canvas />}
-              onSaved={onRefresh}
-            />
+            <p className="pt-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              تنسيق ومحتوى العناصر
+            </p>
           )}
 
           {page.blocks.map(block => (

@@ -31,7 +31,6 @@ function revalidateMagazine(groupId: string) {
   revalidatePath(`/teacher/group/${groupId}/magazine`)
   revalidatePath(`/student/group`)
   revalidatePath(`/student/group/magazine`)
-  revalidatePath(`/student/dashboard`)
 }
 
 export type MagazineActionState = { success?: boolean; error?: string }

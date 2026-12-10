@@ -1,9 +1,10 @@
 "use client"
 
 import { useCallback, useState } from "react"
-import { BookOpen, PenLine, MessageCircle } from "lucide-react"
+import { BookOpen, PenLine, MessageCircle, TriangleAlert, Users } from "lucide-react"
 import { cn } from "@/shared/lib/tailwind-cn"
 import { clientFetch, type ClientApiError } from "@/shared/lib/api-client"
+import { useMagazinePresence } from "@/features/teacher/hooks/use-magazine-presence"
 import { MagazineEditorClient } from "./magazine-editor-client"
 import { MagazineFlipReader }   from "./magazine-flip-reader"
 import { MagazineChatClient }   from "./magazine-chat-client"
@@ -35,6 +36,8 @@ export function MagazineTabsClient({
   const [tab, setTab] = useState<Tab>("editor")
   const [data, setData] = useState<ApiMagazineData>(magazineData)
   const [refreshErr, setRefreshErr] = useState("")
+  const isEditor = isMagazineEditor ?? data.isEditor
+  const { others } = useMagazinePresence(groupId, isEditor && tab === "editor")
 
   // Re-read the magazine after a mutation so the editor and reader always show
   // the server's latest pages/blocks. `router.refresh()` alone cannot update the
@@ -87,6 +90,29 @@ export function MagazineTabsClient({
         </p>
       )}
 
+      {/* Someone else is editing the same magazine right now */}
+      {tab === "editor" && isEditor && others.length > 0 && (
+        <div
+          role="alert"
+          className="flex items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-3 text-amber-900 dark:border-amber-700/60 dark:bg-amber-950/30 dark:text-amber-200"
+        >
+          <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg bg-amber-200/70 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300">
+            <TriangleAlert className="size-4" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="flex items-center gap-1.5 text-sm font-bold">
+              <Users className="size-3.5" />
+              يوجد محرر آخر يعمل على المجلة الآن
+            </p>
+            <p className="mt-1 text-xs leading-relaxed">
+              {others.map((editor) => editor.name).join("، ")}
+              {others.length === 1 ? " يعدّل" : " يعدّلون"} المجلة في نفس الوقت.
+              احفظ مواضعك قبل أن يغيّرها غيرك، وتجنّب تعديل نفس العنصر في وقت واحد.
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* Panel */}
       {tab === "editor" && (
         <MagazineEditorClient
@@ -103,7 +129,7 @@ export function MagazineTabsClient({
           isPublished={data.magazine.isPublished}
           groupId={groupId}
           currentUserId={currentUserId}
-          canModerate={isTeacher || (isMagazineEditor ?? data.isEditor)}
+          canModerate={isTeacher || isEditor}
         />
       )}
       {tab === "chat" && (

@@ -24,6 +24,7 @@ import { Magazine } from "../models/Magazine";
 import { MagazinePage } from "../models/MagazinePage";
 import { MagazineBlock } from "../models/MagazineBlock";
 import { MagazineMessage } from "../models/MagazineMessage";
+import { MagazinePresence } from "../models/MagazinePresence";
 import * as MagazineService from "../modules/magazine/magazine.service";
 import { Role } from "../types";
 
@@ -38,6 +39,7 @@ beforeEach(async () => {
     MagazinePage.deleteMany({}),
     MagazineBlock.deleteMany({}),
     MagazineMessage.deleteMany({}),
+    MagazinePresence.deleteMany({}),
   ]);
 });
 
@@ -179,6 +181,118 @@ describe("Magazine free-form canvas", () => {
 
     const view = await MagazineService.getMagazine(groupId, teacherId, Role.TEACHER);
     expect(view.pages[0]?.layout).toBe("canvas");
+  });
+
+  it("saves staged drag positions in one batch and rejects outsiders", async () => {
+    const { groupId, teacherId, memberId, outsiderId, teamId } = await setup();
+
+    await MagazineService.setEditors(groupId, teacherId, Role.TEACHER, {
+      teamIds: [teamId],
+    });
+
+    const page = await MagazineService.addPage(groupId, teacherId, Role.TEACHER);
+    const pageId = String(page._id);
+    const first = await MagazineService.addTextBlock(
+      groupId, pageId, teacherId, Role.TEACHER, { content: "الأول" }
+    );
+    const second = await MagazineService.addTextBlock(
+      groupId, pageId, teacherId, Role.TEACHER, { content: "الثاني" }
+    );
+
+    const result = await MagazineService.updateBlockPositions(
+      groupId,
+      memberId,
+      Role.STUDENT,
+      {
+        positions: [
+          { blockId: String(first._id), canvasX: 12, canvasY: 20, canvasW: 50, canvasH: 200, zIndex: 4 },
+          { blockId: String(second._id), canvasX: 30, canvasY: 55 },
+        ],
+      }
+    );
+    expect(result.saved).toBe(2);
+
+    const view = await MagazineService.getMagazine(groupId, memberId, Role.STUDENT);
+    const saved = view.pages[0]?.blocks ?? [];
+    expect(saved.find((b) => String(b._id) === String(first._id))?.canvasX).toBe(12);
+    expect(saved.find((b) => String(b._id) === String(second._id))?.canvasY).toBe(55);
+
+    await expect(
+      MagazineService.updateBlockPositions(
+        groupId,
+        outsiderId,
+        Role.STUDENT,
+        { positions: [{ blockId: String(first._id), canvasX: 5 }] }
+      )
+    ).rejects.toMatchObject({ statusCode: 403 });
+  });
+
+  it("rejects a batch that mixes in blocks from another magazine", async () => {
+    const { groupId, teacherId } = await setup();
+    const otherTeacher = await createTeacher("9");
+    const otherGroup = await createGroup(String(otherTeacher._id));
+    await assignTeacherToGroup(String(otherGroup._id), String(otherTeacher._id));
+
+    const page = await MagazineService.addPage(groupId, teacherId, Role.TEACHER);
+    const foreignPage = await MagazineService.addPage(
+      String(otherGroup._id),
+      String(otherTeacher._id),
+      Role.TEACHER
+    );
+    const ownBlock = await MagazineService.addTextBlock(
+      groupId, String(page._id), teacherId, Role.TEACHER, { content: "داخل" }
+    );
+    const foreignBlock = await MagazineService.addTextBlock(
+      String(otherGroup._id),
+      String(foreignPage._id),
+      String(otherTeacher._id),
+      Role.TEACHER,
+      { content: "خارج" }
+    );
+
+    await expect(
+      MagazineService.updateBlockPositions(groupId, teacherId, Role.TEACHER, {
+        positions: [
+          { blockId: String(ownBlock._id), canvasX: 10 },
+          { blockId: String(foreignBlock._id), canvasX: 20 },
+        ],
+      })
+    ).rejects.toMatchObject({ statusCode: 400 });
+  });
+});
+
+describe("Magazine editor presence", () => {
+  it("reports other active editors by name and ignores stale presence", async () => {
+    const { groupId, teacherId, memberId, outsiderId, teamId } = await setup();
+    const second = await createStudent("3");
+    await enrollStudent(groupId, String(second._id));
+    await Team.updateOne({ _id: teamId }, { $push: { members: second._id } });
+
+    await MagazineService.setEditors(groupId, teacherId, Role.TEACHER, {
+      teamIds: [teamId],
+    });
+
+    // First editor beats; nobody else is active yet.
+    const firstBeat = await MagazineService.heartbeatPresence(groupId, memberId, Role.STUDENT);
+    expect(firstBeat.others).toHaveLength(0);
+
+    // Second editor beats and sees the first editor by name.
+    const secondBeat = await MagazineService.heartbeatPresence(
+      groupId, String(second._id), Role.STUDENT
+    );
+    expect(secondBeat.others.map((editor) => editor.name)).toContain("طالب 1");
+
+    // A non-editor cannot register presence.
+    await expect(
+      MagazineService.heartbeatPresence(groupId, outsiderId, Role.STUDENT)
+    ).rejects.toMatchObject({ statusCode: 403 });
+
+    // Leaving removes the editor from the list.
+    await MagazineService.leavePresence(groupId, memberId, Role.STUDENT);
+    const afterLeave = await MagazineService.heartbeatPresence(
+      groupId, String(second._id), Role.STUDENT
+    );
+    expect(afterLeave.others).toHaveLength(0);
   });
 });
 
