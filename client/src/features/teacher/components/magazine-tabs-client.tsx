@@ -1,7 +1,8 @@
 "use client"
 
 import { useCallback, useState } from "react"
-import { BookOpen, PenLine, MessageCircle, TriangleAlert, Users } from "lucide-react"
+import Link from "next/link"
+import { BookOpen, ExternalLink, PenLine, MessageCircle, TriangleAlert, Users } from "lucide-react"
 import { cn } from "@/shared/lib/tailwind-cn"
 import { clientFetch, type ClientApiError } from "@/shared/lib/api-client"
 import { useMagazinePresence } from "@/features/teacher/hooks/use-magazine-presence"
@@ -63,24 +64,34 @@ export function MagazineTabsClient({
 
   return (
     <div className="space-y-4">
-      {/* Tab bar */}
-      <div className="flex gap-1 rounded-xl bg-muted/50 p-1 w-fit">
-        {tabs.map(t => (
-          <button
-            key={t.id}
-            type="button"
-            onClick={() => setTab(t.id)}
-            className={cn(
-              "flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium transition-all",
-              tab === t.id
-                ? "bg-card shadow-sm text-foreground"
-                : "text-muted-foreground hover:text-foreground"
-            )}
-          >
-            <t.icon className="size-4" />
-            {t.label}
-          </button>
-        ))}
+      {/* Tab bar + standalone preview button */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex gap-1 rounded-xl bg-muted/50 p-1 w-fit">
+          {tabs.map(t => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setTab(t.id)}
+              className={cn(
+                "flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium transition-all",
+                tab === t.id
+                  ? "bg-card shadow-sm text-foreground"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              <t.icon className="size-4" />
+              {t.label}
+            </button>
+          ))}
+        </div>
+
+        <Link
+          href={`/magazine/${groupId}`}
+          className="inline-flex items-center gap-1.5 rounded-xl border border-primary/30 bg-primary/10 px-3.5 py-2 text-xs font-semibold text-primary transition-colors hover:bg-primary/15"
+        >
+          <ExternalLink className="size-3.5" />
+          فتح صفحة المجلة فقط
+        </Link>
       </div>
 
       {/* Refresh error */}

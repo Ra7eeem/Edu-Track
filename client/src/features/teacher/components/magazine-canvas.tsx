@@ -61,9 +61,11 @@ function rotationStyle(rotation: number): React.CSSProperties | undefined {
   return rotation ? { transform: `rotate(${rotation}deg)` } : undefined
 }
 
-/** Font size relative to the reference canvas so text scales with the page. */
+/** Font size relative to the reference canvas with a readable mobile floor. */
 export function canvasFontSize(px: number): string {
-  return `${(px / CANVAS_REF_WIDTH) * 100}cqw`
+  const minPx = Math.max(12, Math.round(px * 0.72))
+  const maxPx = Math.round(px * 1.25)
+  return `clamp(${minPx}px, ${(px / CANVAS_REF_WIDTH) * 100}cqw, ${maxPx}px)`
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -81,9 +83,8 @@ export function MagazineCanvasView({
 }) {
   return (
     <div
-      className={cn("relative w-full", className)}
+      className={cn("relative h-full w-full", className)}
       style={{
-        aspectRatio:   `${CANVAS_REF_WIDTH} / ${CANVAS_REF_HEIGHT}`,
         containerType: "inline-size",
       }}
     >

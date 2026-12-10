@@ -213,6 +213,126 @@ function WidthControl({
   )
 }
 
+const QUICK_FONT_SIZES = [14, 18, 22, 28, 36, 48]
+
+function FontControls({
+  textStyle,
+  onTextStyleChange,
+  fontSize,
+  onFontSizeChange,
+  align,
+  onAlignChange,
+  previewText,
+}: {
+  textStyle:         ApiBlockTextStyle
+  onTextStyleChange: (value: ApiBlockTextStyle) => void
+  fontSize:          number
+  onFontSizeChange:  (value: number) => void
+  align:             ApiBlockAlign
+  onAlignChange:     (value: ApiBlockAlign) => void
+  previewText?:      string
+}) {
+  const stepSize = (delta: number) => {
+    onFontSizeChange(Math.min(48, Math.max(12, fontSize + delta)))
+  }
+
+  const sample = (previewText ?? "").trim().split("\n")[0]?.slice(0, 60) || "معاينة شكل وحجم الخط في المجلة"
+
+  return (
+    <div className="space-y-2.5 rounded-xl border border-border/60 bg-muted/25 p-3">
+      {/* Text style chips + alignment */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
+            <Type className="size-3.5" /> النمط:
+          </span>
+          {TEXT_STYLE_OPTIONS.map(option => (
+            <StyleChip
+              key={option.value}
+              active={textStyle === option.value}
+              onClick={() => onTextStyleChange(option.value)}
+            >
+              {option.label}
+            </StyleChip>
+          ))}
+        </div>
+        <AlignPicker value={align} onChange={onAlignChange} />
+      </div>
+
+      {/* Font size stepper + presets + slider */}
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-[11px] font-medium text-muted-foreground">حجم الخط:</span>
+        <div className="flex items-center gap-1 rounded-lg border border-border/60 bg-card px-1 py-0.5">
+          <button
+            type="button"
+            onClick={() => stepSize(-2)}
+            disabled={fontSize <= 12}
+            aria-label="تصغير الخط"
+            className="grid size-6 place-items-center rounded text-xs font-bold text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40"
+          >
+            -
+          </button>
+          <span className="min-w-10 text-center text-xs font-bold tabular-nums text-primary">
+            {fontSize}px
+          </span>
+          <button
+            type="button"
+            onClick={() => stepSize(2)}
+            disabled={fontSize >= 48}
+            aria-label="تكبير الخط"
+            className="grid size-6 place-items-center rounded text-xs font-bold text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40"
+          >
+            +
+          </button>
+        </div>
+
+        <input
+          type="range"
+          min={12}
+          max={48}
+          step={1}
+          value={fontSize}
+          onChange={e => onFontSizeChange(Number(e.target.value))}
+          aria-label="شريط حجم الخط"
+          className="h-1.5 min-w-24 flex-1 accent-primary"
+        />
+
+        <div className="flex flex-wrap items-center gap-1">
+          {QUICK_FONT_SIZES.map(size => (
+            <StyleChip
+              key={size}
+              active={fontSize === size}
+              onClick={() => onFontSizeChange(size)}
+            >
+              {size}
+            </StyleChip>
+          ))}
+        </div>
+      </div>
+
+      {/* Live preview */}
+      <div
+        className={cn(
+          "rounded-lg border border-border/50 bg-card/80 px-3 py-2 overflow-hidden",
+          align === "center" ? "text-center" : align === "end" ? "text-end" : "text-start"
+        )}
+      >
+        <p
+          className={cn(
+            "truncate leading-snug",
+            textStyle === "heading" && "font-display font-bold",
+            textStyle === "quote"   && "border-s-4 border-primary/40 ps-3 italic",
+            textStyle === "caption" && "opacity-70"
+          )}
+          style={{ fontSize: `${fontSize}px` }}
+        >
+          {sample}
+        </p>
+      </div>
+    </div>
+  )
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Block renderer (read mode inside editor)
 // ─────────────────────────────────────────────────────────────────────────────
@@ -525,29 +645,15 @@ function AddBlockPanel({
                 rows={4}
                 className="w-full resize-none rounded-lg border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
               />
-              <div className="flex flex-wrap items-center gap-2">
-                <select
-                  value={textStyle}
-                  onChange={e => setTextStyle(e.target.value as ApiBlockTextStyle)}
-                  aria-label="نمط النص"
-                  className="h-7 rounded-md border border-border/60 bg-card px-2 text-[11px]"
-                >
-                  {TEXT_STYLE_OPTIONS.map(option => (
-                    <option key={option.value} value={option.value}>{option.label}</option>
-                  ))}
-                </select>
-                <select
-                  value={fontSize}
-                  onChange={e => setFontSize(Number(e.target.value))}
-                  aria-label="حجم الخط"
-                  className="h-7 rounded-md border border-border/60 bg-card px-2 text-[11px]"
-                >
-                  {FONT_SIZES.map(size => (
-                    <option key={size} value={size}>{size}px</option>
-                  ))}
-                </select>
-                <AlignPicker value={align} onChange={setAlign} />
-              </div>
+              <FontControls
+                textStyle={textStyle}
+                onTextStyleChange={setTextStyle}
+                fontSize={fontSize}
+                onFontSizeChange={setFontSize}
+                align={align}
+                onAlignChange={setAlign}
+                previewText={content}
+              />
               <WidthControl value={width} onChange={setWidth} />
             </>
           )}
@@ -832,32 +938,15 @@ function BlockRow({
                   rows={4}
                   className="w-full resize-none rounded-lg border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
                 />
-                <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border/50 bg-muted/20 p-2">
-                  <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
-                    <Type className="size-3.5" /> النمط
-                  </span>
-                  <select
-                    value={editTextStyle}
-                    onChange={e => setEditTextStyle(e.target.value as ApiBlockTextStyle)}
-                    aria-label="نمط النص"
-                    className="h-7 rounded-md border border-border/60 bg-card px-2 text-[11px]"
-                  >
-                    {TEXT_STYLE_OPTIONS.map(option => (
-                      <option key={option.value} value={option.value}>{option.label}</option>
-                    ))}
-                  </select>
-                  <select
-                    value={editFontSize}
-                    onChange={e => setEditFontSize(Number(e.target.value))}
-                    aria-label="حجم الخط"
-                    className="h-7 rounded-md border border-border/60 bg-card px-2 text-[11px]"
-                  >
-                    {FONT_SIZES.map(size => (
-                      <option key={size} value={size}>{size}px</option>
-                    ))}
-                  </select>
-                  <AlignPicker value={editAlign} onChange={setEditAlign} />
-                </div>
+                <FontControls
+                  textStyle={editTextStyle}
+                  onTextStyleChange={setEditTextStyle}
+                  fontSize={editFontSize}
+                  onFontSizeChange={setEditFontSize}
+                  align={editAlign}
+                  onAlignChange={setEditAlign}
+                  previewText={editContent}
+                />
                 <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-border/50 bg-muted/20 p-2">
                   <WidthControl value={editWidth} onChange={setEditWidth} />
                 </div>

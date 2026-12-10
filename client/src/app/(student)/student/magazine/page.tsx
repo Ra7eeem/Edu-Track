@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation"
 import { TopBar } from "@/shared/components/layout/topbar"
 import { getSessionData } from "@/shared/lib/session"
 import {
@@ -62,6 +63,12 @@ export default async function StudentMagazinePage({
   }
 
   const groupId = activeGroup ? resolveId(activeGroup) : ""
+
+  // Regular students go straight to the standalone magazine-only reader
+  if (groupId && magazineData && !magazineData.isEditor) {
+    redirect(`/magazine/${groupId}`)
+  }
+
   let initialMessages: ApiMagazineMessage[] = []
 
   // Only editors can access the chat. Keep that failure isolated so readers

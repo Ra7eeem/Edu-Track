@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation"
 import { TopBar }      from "@/shared/components/layout/topbar"
 import { getSessionData } from "@/shared/lib/session"
 import { getMagazineApi } from "@/features/teacher/apis/magazine.api"
@@ -55,10 +56,15 @@ export default async function StudentMagazinePage({
 
   const isEditor = magazineData?.isEditor ?? false
 
+  // Regular students go straight to the standalone magazine-only reader
+  if (groupId && magazineData && !isEditor) {
+    redirect(`/magazine/${groupId}`)
+  }
+
   return (
     <div className="flex flex-col min-h-screen">
       <TopBar
-        title="مجلة المجموعة"
+        title="المجلة"
         subtitle={group?.name}
         notifHref="/student/notifications"
         unreadCount={unread}

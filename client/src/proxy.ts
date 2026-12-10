@@ -68,7 +68,11 @@ export async function proxy(req: NextRequest) {
     return NextResponse.redirect(url)
   }
 
-  // Role-based access control
+  // Role-based access control (standalone /magazine reader is shared across roles)
+  if (pathname === "/magazine" || pathname.startsWith("/magazine/")) {
+    return res
+  }
+
   const allowedPrefix = ROLE_PATHS[userRole]
   if (!pathname.startsWith(allowedPrefix)) {
     const dest = allowedPrefix + "/dashboard"
