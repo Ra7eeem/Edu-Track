@@ -1,6 +1,6 @@
 import Link from "next/link"
 import { redirect } from "next/navigation"
-import { ArrowRight, Trophy } from "lucide-react"
+import { ArrowRight, Trophy, Coins, Users } from "lucide-react"
 import { getSessionData } from "@/shared/lib/session"
 import { BASE_API_URL, HEADERS } from "@/shared/constant/api.constant"
 import { getNextAuthToken } from "@/shared/lib/utils/auth.utils"
@@ -17,6 +17,9 @@ interface PublicProfileResponse {
     activeAnimation?: string | null
   }
   totalScore:    number
+  balance:       number
+  rank:          number | null
+  teamName:      string | null
   currentStreak: number
   longestStreak: number
   groupsCount:   number
@@ -76,6 +79,30 @@ export default async function PublicStudentProfilePage({
               activeTheme={data.student.activeTheme}
               activeAnimation={data.student.activeAnimation}
             />
+
+            <div className="grid grid-cols-3 gap-3">
+              <div className="rounded-2xl border border-primary/30 bg-card p-4 text-center shadow-sm">
+                <Trophy className="mx-auto size-5 text-primary" />
+                <p className="mt-1 font-display text-xl font-bold text-primary">
+                  {data.rank ? `#${data.rank}` : "—"}
+                </p>
+                <p className="text-[11px] text-muted-foreground">الترتيب</p>
+              </div>
+              <div className="rounded-2xl border border-amber-300/50 bg-card p-4 text-center shadow-sm">
+                <Coins className="mx-auto size-5 text-amber-600 dark:text-amber-400" />
+                <p className="mt-1 font-display text-xl font-bold text-amber-600 dark:text-amber-400">
+                  {data.balance}
+                </p>
+                <p className="text-[11px] text-muted-foreground">الرصيد</p>
+              </div>
+              <div className="rounded-2xl border border-border/60 bg-card p-4 text-center shadow-sm">
+                <Users className="mx-auto size-5 text-emerald-600 dark:text-emerald-400" />
+                <p className="mt-1 truncate font-display text-sm font-bold text-foreground">
+                  {data.teamName || "بدون فريق"}
+                </p>
+                <p className="mt-0.5 text-[11px] text-muted-foreground">الفريق</p>
+              </div>
+            </div>
 
             <div className="grid grid-cols-3 gap-3">
               <div className="rounded-2xl border border-border/60 bg-card p-4 text-center shadow-sm">

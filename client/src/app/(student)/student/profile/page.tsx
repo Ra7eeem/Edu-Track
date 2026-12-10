@@ -3,6 +3,7 @@ import { LogoutButton } from "@/features/auth/components/logout-button"
 import {
   getNotificationsApi,
   getStudentAttendanceApi,
+  getStudentDashboardApi,
   getStudentGroupsApi,
   getStudentProfileApi,
   getStudentScoresApi,
@@ -15,18 +16,24 @@ import {
   ApiUser,
   resolveId,
 } from "@/shared/types/api"
-import { LogOut, ShoppingBag, Mail, Phone, GraduationCap, User as UserIcon } from "lucide-react"
+import { LogOut, ShoppingBag, Mail, Phone, GraduationCap, User as UserIcon, Eye, Trophy, Coins, Users } from "lucide-react"
 import Link from "next/link"
 import { ProfileHeroCard } from "@/features/store/components/profile-hero-card"
 import { StudentBioEditor } from "@/features/student/components/student-bio-editor"
 
 export default async function StudentProfilePage() {
-  const [profile, groupsResponse, notificationsResponse, scoresResponse] = await Promise.all([
+  const [profile, groupsResponse, notificationsResponse, scoresResponse, dashboardData] = await Promise.all([
     getStudentProfileApi().catch(() => null),
     getStudentGroupsApi().catch(() => null),
     getNotificationsApi(50).catch(() => null),
     getStudentScoresApi().catch(() => null),
+    getStudentDashboardApi().catch(() => null),
   ])
+
+  const studentId = profile ? resolveId(profile) : (dashboardData?.student ? resolveId(dashboardData.student) : "")
+  const balance = dashboardData?.balance ?? 0
+  const rank = dashboardData?.rank?.rank ?? null
+  const teamName = dashboardData?.myTeam?.name ?? null
 
   const groups = toPaginatedArray<ApiGroup>(groupsResponse)
   const firstGroup = groups[0]
@@ -70,16 +77,50 @@ export default async function StudentProfilePage() {
 
         <StudentBioEditor initialBio={(profile as any)?.bio ?? null} />
 
-        <Link
-          href="/student/store"
-          className="flex items-center justify-between rounded-2xl border border-amber-300/50 bg-gradient-to-r from-amber-500/10 to-primary/10 px-4 py-3 text-xs font-bold text-foreground shadow-xs transition-all hover:border-amber-400"
-        >
-          <span className="flex items-center gap-2">
+        {/* Preview as stranger + Store button */}
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+          {studentId && (
+            <Link
+              href={`/profile/${studentId}`}
+              className="flex items-center justify-center gap-2 rounded-2xl border border-primary/35 bg-primary/10 px-4 py-3 text-xs font-bold text-primary transition-colors hover:bg-primary/15"
+            >
+              <Eye className="size-4" />
+              معاينة حسابي كزائر
+            </Link>
+          )}
+          <Link
+            href="/student/store"
+            className="flex items-center justify-center gap-2 rounded-2xl border border-amber-300/50 bg-gradient-to-r from-amber-500/15 to-primary/10 px-4 py-3 text-xs font-bold text-foreground shadow-xs transition-all hover:border-amber-400"
+          >
             <ShoppingBag className="size-4 text-amber-600 dark:text-amber-400" />
-            متجر الثيمات والأنيميشن — خصص مظهر حسابك
-          </span>
-          <span className="text-primary">فتح المتجر ←</span>
-        </Link>
+            متجر الثيمات والأنيميشن
+          </Link>
+        </div>
+
+        {/* Rank, Balance & Team */}
+        <div className="grid grid-cols-3 gap-3">
+          <div className="rounded-2xl border border-primary/30 bg-card p-3.5 text-center shadow-sm">
+            <Trophy className="mx-auto size-4 text-primary" />
+            <p className="mt-1 font-display text-lg font-bold text-primary">
+              {rank ? `#${rank}` : "—"}
+            </p>
+            <p className="text-[11px] text-muted-foreground">الترتيب</p>
+          </div>
+          <div className="rounded-2xl border border-amber-300/50 bg-card p-3.5 text-center shadow-sm">
+            <Coins className="mx-auto size-4 text-amber-600 dark:text-amber-400" />
+            <p className="mt-1 font-display text-lg font-bold text-amber-600 dark:text-amber-400">
+              {balance}
+            </p>
+            <p className="text-[11px] text-muted-foreground">الرصيد</p>
+          </div>
+          <div className="rounded-2xl border border-border/60 bg-card p-3.5 text-center shadow-sm">
+            <Users className="mx-auto size-4 text-emerald-600 dark:text-emerald-400" />
+            <p className="mt-1 truncate font-display text-sm font-bold text-foreground">
+              {teamName || "بدون فريق"}
+            </p>
+            <p className="mt-0.5 text-[11px] text-muted-foreground">الفريق</p>
+          </div>
+        </div>
 
         {/* Attendance Streak Stats */}
         <div className="grid grid-cols-2 gap-3">

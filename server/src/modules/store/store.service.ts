@@ -115,24 +115,53 @@ export async function getPublicStudentProfile(targetUserId: string) {
     throw ApiError.badRequest("معرّف غير صالح");
   }
 
-  const [user, scores] = await Promise.all([
+  const { Team } = await import("../../models/Team");
+
+  const [user, scores, team] = await Promise.all([
     User.findById(targetUserId)
-      .select("name avatarUrl grade bio role activeTheme activeAnimation ownedShopItems")
+      .select("name avatarUrl grade bio role activeTheme activeAnimation ownedShopItems spentCoins")
       .lean(),
     StudentScore.find({ student: targetUserId })
       .populate("group", "name")
+      .lean(),
+    Team.findOne({ members: targetUserId, isActive: true })
+      .select("name")
       .lean(),
   ]);
 
   if (!user) throw ApiError.notFound("المستخدم غير موجود");
 
   const totalScore = scores.reduce((sum, s) => sum + (s.score ?? 0), 0);
+  const balance = Math.max(0, totalScore - ((user as any).spentCoins ?? 0));
   const currentStreak = scores.reduce((max, s) => Math.max(max, (s as any).currentStreak ?? 0), 0);
   const longestStreak = scores.reduce((max, s) => Math.max(max, (s as any).longestStreak ?? 0), 0);
 
+  let rank: number | null = null;
+  const primaryScore = scores[0];
+  if (primaryScore?.group) {
+    const gid = (primaryScore.group as any)._id ?? primaryScore.group;
+    const higherCount = await StudentScore.countDocuments({
+      group: gid,
+      score: { $gt: primaryScore.score ?? 0 },
+    });
+    rank = higherCount + 1;
+  }
+
   return {
-    student: user,
+    student: {
+      _id: user._id,
+      name: user.name,
+      avatarUrl: user.avatarUrl,
+      grade: user.grade,
+      bio: (user as any).bio ?? null,
+      role: user.role,
+      activeTheme: (user as any).activeTheme ?? null,
+      activeAnimation: (user as any).activeAnimation ?? null,
+    },
     totalScore,
+    balance,
+    rank,
+    teamName: team?.name ?? null,
     currentStreak,
     longestStreak,
     groupsCount: scores.length,

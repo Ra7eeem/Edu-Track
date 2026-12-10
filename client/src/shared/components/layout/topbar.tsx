@@ -2,6 +2,7 @@ import React from "react"
 import { cn } from "@/shared/lib/tailwind-cn"
 import { ThemeToggle } from "@/shared/components/theme-toggle"
 import { TopBarNotificationBell } from "./topbar-notification-bell"
+import { TopBarStudentBalance } from "./topbar-student-balance"
 import { Wifi, WifiOff } from "lucide-react"
 import Link from "next/link"
 
@@ -64,6 +65,9 @@ export function TopBar({
 
         {/* Theme toggle */}
         <ThemeToggle />
+
+        {/* Student coin balance */}
+        <TopBarStudentBalance />
 
         {/* Notifications */}
         <TopBarNotificationBell

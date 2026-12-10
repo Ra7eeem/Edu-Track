@@ -47,7 +47,7 @@ const TABS = [
   { key: "magazine", label: "المجلة 📖"             },
   { key: "courses",  label: "سلاسل الدروس 🎬"      },
   { key: "ranking",  label: "الترتيب"              },
-  { key: "members",  label: "الأعضاء"              },
+  { key: "members",  label: "أصدقاؤك في المجموعة 👥" },
 ]
 const MEDALS = ["🥇", "🥈", "🥉"]
 
@@ -768,28 +768,45 @@ export function StudentGroupClient({
               ))}
             {!rLoading && (
               <>
-                <p className="mb-3 text-xs text-muted-foreground">{ranking.length} عضو</p>
+                <p className="mb-3 text-xs text-muted-foreground">
+                  {ranking.length} صديق في المجموعة — اضغط على أي صديق لعرض ملفه الشخصي
+                </p>
                 {ranking.length === 0 && (
                   <div className="flex flex-col items-center py-16 text-center">
                     <p className="text-3xl mb-2">👥</p>
-                    <p className="text-sm text-muted-foreground">لا يوجد أعضاء بعد</p>
+                    <p className="text-sm text-muted-foreground">لا يوجد أصدقاء بعد</p>
                   </div>
                 )}
                 {ranking.map((entry: ApiRankingEntry) => {
                   const sid = resolveId(entry.student)
                   return (
-                    <div
+                    <Link
                       key={sid}
-                      className="flex items-center gap-3 rounded-2xl border border-border/60 bg-card px-4 py-3"
+                      href={`/profile/${sid}`}
+                      className="flex items-center gap-3 rounded-2xl border border-border/60 bg-card px-4 py-3 transition-all hover:border-primary/50 hover:shadow-sm"
                     >
-                      <span className="grid size-8 place-items-center rounded-xl bg-primary/10 text-xs font-bold text-primary dark:bg-primary/20 dark:text-primary shrink-0">
+                      <span className="grid size-9 place-items-center rounded-xl bg-primary/10 text-xs font-bold text-primary dark:bg-primary/20 dark:text-primary shrink-0">
                         {entry.student.name[0]}
                       </span>
-                      <span className="flex-1 text-sm truncate">{entry.student.name}</span>
-                      <span className="text-xs text-muted-foreground shrink-0">
-                        {entry.score} نقطة
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5">
+                          <span className="truncate text-sm font-semibold text-foreground">
+                            {entry.student.name}
+                          </span>
+                          {(entry.currentStreak ?? 0) >= 2 && (
+                            <span className="rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-600 dark:text-amber-400">
+                              🔥 {entry.currentStreak}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[11px] text-muted-foreground">
+                          {entry.score} نقطة • المركز #{entry.rank}
+                        </p>
+                      </div>
+                      <span className="shrink-0 text-xs font-semibold text-primary">
+                        عرض الملف ←
                       </span>
-                    </div>
+                    </Link>
                   )
                 })}
               </>
