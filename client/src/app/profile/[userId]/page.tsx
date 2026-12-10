@@ -5,6 +5,7 @@ import { getSessionData } from "@/shared/lib/session"
 import { BASE_API_URL, HEADERS } from "@/shared/constant/api.constant"
 import { getNextAuthToken } from "@/shared/lib/utils/auth.utils"
 import { ProfileHeroCard } from "@/features/store/components/profile-hero-card"
+import { ProfileBackgroundShell } from "@/features/store/components/profile-background-shell"
 import type { ApiResponse } from "@/shared/types/api"
 
 interface PublicProfileResponse {
@@ -54,8 +55,12 @@ export default async function PublicStudentProfilePage({
   const data = await fetchPublicProfile(userId)
 
   return (
-    <main className="min-h-screen bg-background px-4 py-6 sm:px-6">
-      <div className="mx-auto max-w-lg space-y-5">
+    <ProfileBackgroundShell
+      activeTheme={data?.student.activeTheme ?? null}
+      activeAnimation={data?.student.activeAnimation ?? null}
+      className="min-h-screen px-4 py-6 sm:px-6"
+    >
+      <main className="mx-auto max-w-lg space-y-5">
         <div className="flex items-center justify-between">
           <Link
             href={session.role === "TEACHER" ? "/teacher/dashboard" : "/student/ranking"}
@@ -127,7 +132,7 @@ export default async function PublicStudentProfilePage({
             </div>
           </>
         )}
-      </div>
-    </main>
+      </main>
+    </ProfileBackgroundShell>
   )
 }

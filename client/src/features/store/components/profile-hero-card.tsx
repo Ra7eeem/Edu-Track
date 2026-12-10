@@ -1,8 +1,8 @@
 "use client"
 
-import { Sparkles } from "lucide-react"
 import { cn } from "@/shared/lib/tailwind-cn"
 import { THEME_STYLES, ANIMATION_NAMES } from "@/features/store/store-styles"
+import { ProfileBackgroundEffects } from "@/features/store/components/profile-background-shell"
 
 interface ProfileHeroCardProps {
   name:             string
@@ -26,11 +26,8 @@ export function ProfileHeroCard({
   className,
 }: ProfileHeroCardProps) {
   const theme = activeTheme ? THEME_STYLES[activeTheme] : null
-  const isPulse    = activeAnimation === "anim-golden-pulse"
-  const isStars    = activeAnimation === "anim-floating-stars"
-  const isShimmer  = activeAnimation === "anim-shimmer-wave"
-  const isConfetti = activeAnimation === "anim-confetti-aura"
-  const isOrbit    = activeAnimation === "anim-neon-orbit"
+  const isPulse = activeAnimation === "anim-golden-pulse"
+  const isOrbit = activeAnimation === "anim-neon-orbit"
 
   return (
     <div
@@ -54,35 +51,7 @@ export function ProfileHeroCard({
         className="pointer-events-none absolute -bottom-12 -start-12 size-40 rounded-full bg-amber-400/10 blur-2xl"
       />
 
-      {/* Shimmer Wave Animation */}
-      {isShimmer && (
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 -translate-x-full animate-[profile-shimmer_2.6s_infinite] bg-gradient-to-r from-transparent via-white/25 to-transparent"
-        />
-      )}
-
-      {/* Floating Stars Animation */}
-      {isStars && (
-        <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-          <Sparkles className="absolute start-4 top-3 size-5 text-amber-300/85 animate-pulse" />
-          <Sparkles className="absolute end-5 top-5 size-4 text-amber-200/80 animate-bounce" />
-          <Sparkles className="absolute start-9 bottom-4 size-4 text-amber-300/70 animate-ping" style={{ animationDuration: "2.6s" }} />
-          <Sparkles className="absolute end-7 bottom-3 size-5 text-amber-200/80 animate-pulse" />
-        </div>
-      )}
-
-      {/* Confetti Aura Animation */}
-      {isConfetti && (
-        <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-          <span className="absolute start-5 top-4 size-2.5 rounded-full bg-amber-400/90 animate-bounce" />
-          <span className="absolute end-7 top-4 size-2 rounded-full bg-emerald-400/90 animate-ping" style={{ animationDuration: "2s" }} />
-          <span className="absolute start-10 bottom-5 size-2 rounded-full bg-rose-400/90 animate-pulse" />
-          <span className="absolute end-10 bottom-4 size-2.5 rounded-full bg-sky-400/90 animate-bounce" style={{ animationDelay: "0.35s" }} />
-          <span className="absolute start-1/4 top-2.5 size-1.5 rounded-full bg-yellow-300 animate-ping" style={{ animationDuration: "2.8s" }} />
-          <span className="absolute end-1/4 bottom-3 size-1.5 rounded-full bg-fuchsia-400 animate-pulse" />
-        </div>
-      )}
+      <ProfileBackgroundEffects activeAnimation={activeAnimation} />
 
       <div className="relative flex flex-col items-center">
         {/* Avatar with optional Neon Orbit */}

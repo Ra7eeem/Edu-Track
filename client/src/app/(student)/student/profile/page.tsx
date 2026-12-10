@@ -19,6 +19,7 @@ import {
 import { LogOut, ShoppingBag, Mail, Phone, GraduationCap, User as UserIcon, Eye, Trophy, Coins, Users } from "lucide-react"
 import Link from "next/link"
 import { ProfileHeroCard } from "@/features/store/components/profile-hero-card"
+import { ProfileBackgroundShell } from "@/features/store/components/profile-background-shell"
 import { StudentBioEditor } from "@/features/student/components/student-bio-editor"
 
 export default async function StudentProfilePage() {
@@ -55,7 +56,11 @@ export default async function StudentProfilePage() {
   const longestStreak = scoresList.reduce((max, s) => Math.max(max, s.longestStreak ?? 0), 0)
 
   return (
-    <div className="flex flex-col">
+    <ProfileBackgroundShell
+      activeTheme={(profile as any)?.activeTheme ?? null}
+      activeAnimation={(profile as any)?.activeAnimation ?? null}
+      className="flex flex-col min-h-full"
+    >
       <TopBar
         title="حسابي"
         notifHref="/student/notifications"
@@ -213,6 +218,6 @@ export default async function StudentProfilePage() {
 
         <LogoutButton className="w-full border-rose-200 text-rose-600 hover:bg-rose-50 dark:border-rose-800 dark:hover:bg-rose-950/20" />
       </div>
-    </div>
+    </ProfileBackgroundShell>
   )
 }
