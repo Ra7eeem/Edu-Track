@@ -778,6 +778,9 @@ export interface ApiMagazine {
   group:       string
   isPublished: boolean
   editorTeams?: string[]
+  /** Magazine-wide page colors (#RRGGBB); null/undefined = use page themes. */
+  backgroundColor?: string | null
+  textColor?:       string | null
   createdAt:   string
   updatedAt:   string
 }

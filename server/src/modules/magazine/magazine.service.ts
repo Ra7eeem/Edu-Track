@@ -16,6 +16,7 @@ import { deleteMagazineMedia, uploadMagazineMedia } from "../../lib/tigris";
 import {
   SetEditorsDto,
   PublishDto,
+  UpdateMagazineAppearanceDto,
   ReorderPagesDto,
   UpdateMagazinePageDto,
   CreateTextBlockDto,
@@ -253,6 +254,26 @@ export async function setPublished(
   assertTeacher(isTeacher);
 
   magazine!.isPublished = dto.isPublished;
+  await magazine!.save();
+  return magazine;
+}
+
+// ─────────────────────────────────────────
+// 3b. Magazine-wide colors (editors)
+// ─────────────────────────────────────────
+
+export async function updateAppearance(
+  groupId: string,
+  userId:  string,
+  role:    Role,
+  dto:     UpdateMagazineAppearanceDto
+) {
+  const { magazine, isEditor } = await resolveMagazineAccess(groupId, userId, role);
+  assertEditor(isEditor);
+
+  if (dto.backgroundColor !== undefined) magazine!.backgroundColor = dto.backgroundColor;
+  if (dto.textColor       !== undefined) magazine!.textColor       = dto.textColor;
+
   await magazine!.save();
   return magazine;
 }

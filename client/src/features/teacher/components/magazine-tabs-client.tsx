@@ -130,6 +130,10 @@ export function MagazineTabsClient({
           groupId={groupId}
           currentUserId={currentUserId}
           canModerate={isTeacher || isEditor}
+          appearance={{
+            backgroundColor: data.magazine.backgroundColor ?? null,
+            textColor: data.magazine.textColor ?? null,
+          }}
         />
       )}
       {tab === "chat" && (

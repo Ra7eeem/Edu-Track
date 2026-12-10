@@ -20,6 +20,7 @@ import { MagazineCanvasEditor, canvasFontSize } from "@/features/teacher/compone
 import {
   setMagazinePublishedAction,
   setMagazineEditorsAction,
+  updateMagazineAppearanceAction,
   addMagazinePageAction,
   updateMagazinePageAction,
   deleteMagazinePageAction,
@@ -79,6 +80,26 @@ const PAGE_THEME_CLASS: Record<ApiMagazineTheme, string> = {
   midnight: "border-slate-700 bg-[#0F172A] text-[#E2E8F0]",
   gold:     "border-[#C9A24B] bg-[#F3E3B5] text-[#3A2A0A]",
 }
+
+/** Ready-made magazine color pairs. The first is the default notebook look. */
+const APPEARANCE_PRESETS: {
+  label: string
+  backgroundColor: string
+  textColor: string
+}[] = [
+  { label: "الأساسي (ورق)", backgroundColor: "#FBF6E8", textColor: "#1B221E" },
+  { label: "أبيض ناصع",       backgroundColor: "#FFFFFF", textColor: "#111827" },
+  { label: "كريمي دافئ",      backgroundColor: "#F6EDD8", textColor: "#3F3520" },
+  { label: "رمادي هادئ",      backgroundColor: "#F1F5F9", textColor: "#1E293B" },
+  { label: "زمردي",           backgroundColor: "#0E3A2B", textColor: "#F4ECD8" },
+  { label: "ليلي",            backgroundColor: "#0F172A", textColor: "#E8EDF7" },
+  { label: "ذهبي",            backgroundColor: "#F3E3B5", textColor: "#3A2A0A" },
+  { label: "وردي فاتح",       backgroundColor: "#FBEAEF", textColor: "#4A1D2B" },
+]
+
+const HEX_COLOR = /^#[0-9a-fA-F]{6}$/
+const DEFAULT_BACKGROUND = APPEARANCE_PRESETS[0].backgroundColor
+const DEFAULT_TEXT = APPEARANCE_PRESETS[0].textColor
 
 // ─────────────────────────────────────────────────────────────────────────────
 // YouTube embed URL helper
@@ -1357,6 +1378,224 @@ function EditorsPanel({
 // Main component
 // ─────────────────────────────────────────────────────────────────────────────
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Magazine-wide colors
+// ─────────────────────────────────────────────────────────────────────────────
+
+function MagazineColorsPanel({
+  groupId,
+  magazine,
+  onDone,
+}: {
+  groupId:  string
+  magazine: ApiMagazineData["magazine"]
+  onDone:   () => Promise<void>
+}) {
+  const savedBackground = magazine.backgroundColor ?? null
+  const savedText       = magazine.textColor ?? null
+  const [background, setBackground] = useState(savedBackground ?? DEFAULT_BACKGROUND)
+  const [text, setText]             = useState(savedText ?? DEFAULT_TEXT)
+  const [pending, start]            = useTransition()
+  const [err, setErr]               = useState("")
+  const [saved, setSaved]           = useState("")
+
+  const valid = HEX_COLOR.test(background) && HEX_COLOR.test(text)
+
+  const applyPreset = (preset: (typeof APPEARANCE_PRESETS)[number]) => {
+    setBackground(preset.backgroundColor)
+    setText(preset.textColor)
+    setErr("")
+    setSaved("")
+  }
+
+  const persist = (
+    backgroundColor: string | null,
+    textColor: string | null,
+    successMessage: string
+  ) => {
+    setErr("")
+    setSaved("")
+    start(async () => {
+      const result = await updateMagazineAppearanceAction(groupId, {
+        backgroundColor,
+        textColor,
+      })
+      if (result.error) {
+        setErr(result.error)
+        return
+      }
+      setSaved(successMessage)
+      await onDone()
+    })
+  }
+
+  const save = () => {
+    if (!valid) {
+      setErr("استخدم لوناً بصيغة #RRGGBB")
+      setSaved("")
+      return
+    }
+    persist(background.toLowerCase(), text.toLowerCase(), "تم حفظ ألوان المجلة")
+  }
+
+  /** The notebook palette is the product default; persist it in one action. */
+  const useDefaultPreset = () => {
+    applyPreset(APPEARANCE_PRESETS[0])
+    persist(
+      DEFAULT_BACKGROUND.toLowerCase(),
+      DEFAULT_TEXT.toLowerCase(),
+      "تم اعتماد اللون الأساسي للمجلة"
+    )
+  }
+
+  const clear = () => {
+    persist(null, null, "عادت المجلة لألوان ثيمات الصفحات")
+    setBackground(DEFAULT_BACKGROUND)
+    setText(DEFAULT_TEXT)
+  }
+
+  return (
+    <section
+      aria-labelledby="magazine-colors-title"
+      className="rounded-2xl border border-border/60 bg-card p-4 shadow-sm sm:p-5"
+    >
+      <div>
+        <h3 id="magazine-colors-title" className="flex items-center gap-1.5 text-sm font-bold">
+          <Palette className="size-4 text-primary" />
+          ألوان المجلة
+        </h3>
+        <p className="mt-1 text-[11px] text-muted-foreground">
+          لون الخلفية ولون الخط يطبقان على كل صفحات المجلة، ويغلبان على ثيم الصفحة.
+        </p>
+      </div>
+
+      {err && <p role="alert" className="mt-2 text-xs text-destructive">{err}</p>}
+      {saved && <p role="status" className="mt-2 text-xs font-medium text-emerald-600">{saved}</p>}
+
+      <div className="mt-3 flex flex-wrap gap-2">
+        {APPEARANCE_PRESETS.map(preset => {
+          const isActive =
+            preset.backgroundColor.toLowerCase() === background.toLowerCase() &&
+            preset.textColor.toLowerCase() === text.toLowerCase()
+          return (
+            <button
+              key={preset.label}
+              type="button"
+              onClick={() => applyPreset(preset)}
+              aria-pressed={isActive}
+              className={cn(
+                "flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors",
+                isActive
+                  ? "border-primary/50 bg-primary/10 text-primary"
+                  : "border-border/60 bg-card text-muted-foreground hover:bg-muted"
+              )}
+            >
+              <span
+                className="size-4 rounded-full border border-black/10 shadow-inner"
+                style={{
+                  background: `linear-gradient(135deg, ${preset.backgroundColor} 50%, ${preset.textColor} 50%)`,
+                }}
+              />
+              {preset.label}
+            </button>
+          )
+        })}
+      </div>
+
+      <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+        <label className="space-y-1 text-[11px] font-medium text-muted-foreground">
+          لون الخلفية
+          <span className="flex items-center gap-2">
+            <input
+              type="color"
+              value={valid ? background : DEFAULT_BACKGROUND}
+              onChange={e => { setBackground(e.target.value); setErr(""); setSaved("") }}
+              aria-label="لون خلفية المجلة"
+              className="size-8 shrink-0 cursor-pointer rounded-lg border border-border/60 bg-transparent p-0.5"
+            />
+            <Input
+              value={background}
+              onChange={e => { setBackground(e.target.value); setErr(""); setSaved("") }}
+              dir="ltr"
+              maxLength={7}
+              aria-label="كود لون الخلفية"
+              className="h-8 font-mono text-xs"
+            />
+          </span>
+        </label>
+
+        <label className="space-y-1 text-[11px] font-medium text-muted-foreground">
+          لون الخط
+          <span className="flex items-center gap-2">
+            <input
+              type="color"
+              value={valid ? text : DEFAULT_TEXT}
+              onChange={e => { setText(e.target.value); setErr(""); setSaved("") }}
+              aria-label="لون خط المجلة"
+              className="size-8 shrink-0 cursor-pointer rounded-lg border border-border/60 bg-transparent p-0.5"
+            />
+            <Input
+              value={text}
+              onChange={e => { setText(e.target.value); setErr(""); setSaved("") }}
+              dir="ltr"
+              maxLength={7}
+              aria-label="كود لون الخط"
+              className="h-8 font-mono text-xs"
+            />
+          </span>
+        </label>
+
+        <div
+          className="flex h-[58px] min-w-32 flex-col justify-center rounded-xl border px-3 text-center"
+          style={{
+            backgroundColor: valid ? background : DEFAULT_BACKGROUND,
+            color: valid ? text : DEFAULT_TEXT,
+            borderColor: valid ? text : DEFAULT_TEXT,
+          }}
+          aria-hidden
+        >
+          <p className="font-display text-sm font-bold leading-tight">معاينة الألوان</p>
+          <p className="mt-0.5 text-[10px] opacity-70">نص تجريبي للمجلة</p>
+        </div>
+      </div>
+
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <Button
+          type="button"
+          size="sm"
+          onClick={save}
+          disabled={pending}
+          className="gap-1.5 text-xs"
+        >
+          {pending ? <Loader2 className="size-3.5 animate-spin" /> : <Palette className="size-3.5" />}
+          حفظ ألوان المجلة
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          onClick={useDefaultPreset}
+          disabled={pending}
+          className="gap-1.5 text-xs"
+        >
+          <Sparkles className="size-3.5" />
+          اجعل «الأساسي» هو اللون المعتمد
+        </Button>
+        {(savedBackground || savedText) && (
+          <button
+            type="button"
+            onClick={clear}
+            disabled={pending}
+            className="ms-auto rounded-lg px-2 py-1 text-[11px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-40"
+          >
+            استخدام ثيمات الصفحات
+          </button>
+        )}
+      </div>
+    </section>
+  )
+}
+
 export function MagazineEditorClient({ groupId, data, groupTeams, isTeacher, onRefresh }: Props) {
   const [pubPending, startPub]    = useTransition()
   const [addPending, startAdd]    = useTransition()
@@ -1431,6 +1670,8 @@ export function MagazineEditorClient({ groupId, data, groupTeams, isTeacher, onR
         </div>
         {pubErr && <p role="alert" className="mt-2 text-xs text-destructive">{pubErr}</p>}
       </div>
+
+      <MagazineColorsPanel groupId={groupId} magazine={data.magazine} onDone={onRefresh} />
 
       {/* Editors panel (teacher only) */}
       {isTeacher && (

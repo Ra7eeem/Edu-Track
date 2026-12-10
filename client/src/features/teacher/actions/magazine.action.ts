@@ -60,6 +60,53 @@ export async function setMagazinePublishedAction(
   }
 }
 
+const magazineAppearanceSchema = z
+  .object({
+    backgroundColor: z
+      .string()
+      .regex(/^#[0-9a-fA-F]{6}$/, "لون الخلفية غير صالح")
+      .nullable()
+      .optional(),
+    textColor: z
+      .string()
+      .regex(/^#[0-9a-fA-F]{6}$/, "لون النص غير صالح")
+      .nullable()
+      .optional(),
+  })
+  .refine(
+    (dto) => dto.backgroundColor !== undefined || dto.textColor !== undefined,
+    "أرسل لون خلفية أو لون نص"
+  )
+
+/** Set the magazine-wide background/text colors (null clears the override). */
+export async function updateMagazineAppearanceAction(
+  groupId: string,
+  dto: {
+    backgroundColor?: string | null
+    textColor?: string | null
+  }
+): Promise<MagazineActionState & { magazine?: ApiMagazine }> {
+  const parsed = magazineAppearanceSchema.safeParse(dto)
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "بيانات غير صالحة" }
+  }
+  const auth = await getAuthHeader()
+  if (!auth.Authorization) return { error: "غير مصرح" }
+  try {
+    const res = await fetch(`${BASE_API_URL}/api/groups/${groupId}/magazine/appearance`, {
+      method:  "PATCH",
+      headers: { ...HEADERS.JsonBody, ...auth },
+      body:    JSON.stringify(parsed.data),
+    })
+    const json: ApiResponse<ApiMagazine> = await res.json()
+    if (!res.ok || !json.success) return { error: json.message || "حدث خطأ" }
+    revalidateMagazine(groupId)
+    return { success: true, magazine: json.data }
+  } catch (e: unknown) {
+    return { error: (e as Error).message ?? "حدث خطأ غير متوقع" }
+  }
+}
+
 // ─────────────────────────────────────────
 // Set editors
 // ─────────────────────────────────────────

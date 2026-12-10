@@ -59,6 +59,10 @@ export function MagazineGroupView({
       isPublished={magazineData.magazine.isPublished}
       groupId={groupId}
       currentUserId={currentUserId}
+      appearance={{
+        backgroundColor: magazineData.magazine.backgroundColor ?? null,
+        textColor: magazineData.magazine.textColor ?? null,
+      }}
     />
   )
 }

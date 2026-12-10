@@ -2,6 +2,7 @@
 
 import {
   useCallback, useEffect, useMemo, useRef, useState, useTransition,
+  type CSSProperties,
 } from "react"
 import Image from "next/image"
 import {
@@ -25,42 +26,52 @@ import type {
 // Theme + layout tokens
 // ─────────────────────────────────────────────────────────────────────────────
 
-interface PageTheme {
-  shell:   string
-  rule:    string
-  muted:   string
-  ornament: string
-  lines:   string | null
+interface PagePalette {
+  background: string
+  text:       string
+  muted:      string
+  rule:       string
+  ornament:   string
+  lines:      string | null
 }
 
-const PAGE_THEMES: Record<ApiMagazineTheme, PageTheme> = {
+export interface MagazineAppearance {
+  backgroundColor?: string | null
+  textColor?:       string | null
+}
+
+const PAGE_THEMES: Record<ApiMagazineTheme, PagePalette> = {
   paper: {
-    shell:    "border-[#D6C698] bg-[#FBF6E8] text-[#1B221E]",
-    rule:     "border-[#D6C698]",
-    muted:    "text-[#6B6450]",
-    ornament: "text-[#8A6414]",
-    lines:    "rgba(27,34,30,0.05)",
+    background: "#FBF6E8",
+    text:       "#1B221E",
+    muted:      "#6B6450",
+    rule:       "#D6C698",
+    ornament:   "#8A6414",
+    lines:      "rgba(27,34,30,0.05)",
   },
   emerald: {
-    shell:    "border-emerald-900 bg-[#0E3A2B] text-[#F4ECD8]",
-    rule:     "border-emerald-800/60",
-    muted:    "text-emerald-200/70",
-    ornament: "text-[#E3B84F]",
-    lines:    null,
+    background: "#0E3A2B",
+    text:       "#F4ECD8",
+    muted:      "rgba(167,243,208,0.7)",
+    rule:       "rgba(6,78,59,0.6)",
+    ornament:   "#E3B84F",
+    lines:      null,
   },
   midnight: {
-    shell:    "border-slate-700 bg-[#0F172A] text-[#E8EDF7]",
-    rule:     "border-slate-600/60",
-    muted:    "text-slate-300/70",
-    ornament: "text-[#93C5FD]",
-    lines:    null,
+    background: "#0F172A",
+    text:       "#E8EDF7",
+    muted:      "rgba(203,213,225,0.7)",
+    rule:       "rgba(71,85,105,0.6)",
+    ornament:   "#93C5FD",
+    lines:      null,
   },
   gold: {
-    shell:    "border-[#C9A24B] bg-[#F3E3B5] text-[#3A2A0A]",
-    rule:     "border-[#C9A24B]/60",
-    muted:    "text-[#7A5A16]",
-    ornament: "text-[#8A6414]",
-    lines:    "rgba(58,42,10,0.06)",
+    background: "#F3E3B5",
+    text:       "#3A2A0A",
+    muted:      "#7A5A16",
+    rule:       "#C9A24B",
+    ornament:   "#8A6414",
+    lines:      "rgba(58,42,10,0.06)",
   },
 }
 
@@ -82,8 +93,35 @@ const ALIGN_JUSTIFY: Record<ApiBlockAlign, string> = {
   end:    "justify-end",
 }
 
-function themeOf(page: ApiMagazinePage): PageTheme {
-  return PAGE_THEMES[page.theme ?? "paper"] ?? PAGE_THEMES.paper
+function themeOf(page: ApiMagazinePage, appearance?: MagazineAppearance | null): PagePalette {
+  const base = PAGE_THEMES[page.theme ?? "paper"] ?? PAGE_THEMES.paper
+  const background = appearance?.backgroundColor
+  const text       = appearance?.textColor
+  if (!background && !text) return base
+
+  const effectiveText = text ?? base.text
+  return {
+    background: background ?? base.background,
+    text:       effectiveText,
+    muted:      withAlpha(effectiveText, 60),
+    rule:       withAlpha(effectiveText, 20),
+    ornament:   base.ornament,
+    lines:      withAlpha(effectiveText, 5),
+  }
+}
+
+function withAlpha(hex: string, percent: number): string {
+  return `color-mix(in srgb, ${hex} ${percent}%, transparent)`
+}
+
+function paletteStyle(palette: PagePalette): CSSProperties {
+  return {
+    "--mag-bg":       palette.background,
+    "--mag-fg":       palette.text,
+    "--mag-muted":    palette.muted,
+    "--mag-rule":     palette.rule,
+    "--mag-ornament": palette.ornament,
+  } as CSSProperties
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -136,12 +174,12 @@ function RuledLines({ color }: { color: string }) {
 
 function BlockView({
   block,
-  muted,
+  mutedColor,
   canvas = false,
 }: {
-  block:   ApiMagazineBlock
-  muted:   string
-  canvas?: boolean
+  block:      ApiMagazineBlock
+  mutedColor: string
+  canvas?:    boolean
 }) {
   const align      = block.align ?? "start"
   const textAlign  = ALIGN_TEXT[align]
@@ -176,7 +214,7 @@ function BlockView({
               </p>
             </blockquote>
           ) : textStyle === "caption" ? (
-            <p className={cn("leading-relaxed", muted)} style={style}>
+            <p className="leading-relaxed" style={{ ...style, color: mutedColor }}>
               {block.content}
             </p>
           ) : (
@@ -225,7 +263,7 @@ function BlockView({
           />
         </div>
         {block.alt && (
-          <figcaption className={cn("max-w-prose text-center text-xs sm:text-start", muted)}>
+          <figcaption className="max-w-prose text-center text-xs sm:text-start" style={{ color: mutedColor }}>
             {block.alt}
           </figcaption>
         )}
@@ -287,7 +325,7 @@ function BlockView({
           ) : null}
         </div>
         {block.alt && block.kind === "video" && (
-          <p className={cn("mt-1.5 w-full text-center text-xs", muted, justify)}>
+          <p className={cn("mt-1.5 w-full text-center text-xs", justify)} style={{ color: mutedColor }}>
             {block.alt}
           </p>
         )}
@@ -304,12 +342,14 @@ function BlockView({
 
 function PageSurface({
   page,
+  appearance,
   cover = false,
 }: {
-  page:  ApiMagazinePage
-  cover?: boolean
+  page:        ApiMagazinePage
+  appearance?: MagazineAppearance | null
+  cover?:      boolean
 }) {
-  const theme = themeOf(page)
+  const palette = themeOf(page, appearance)
   const isCanvas = (page.layout ?? "flow") === "canvas"
   const blocks = useMemo(
     () => page.blocks.slice().sort((a, b) => a.order - b.order),
@@ -320,10 +360,10 @@ function PageSurface({
     <article
       className={cn(
         "relative flex h-full min-h-[min(78vh,820px)] flex-col overflow-hidden rounded-[4px] bg-clip-padding",
-        "border",
-        theme.shell,
+        "border magazine-page",
         "magazine-page-shadow"
       )}
+      style={paletteStyle(palette)}
       aria-label={page.title ?? `صفحة ${page.order}`}
     >
       {/* Paper texture overlay */}
@@ -335,28 +375,26 @@ function PageSurface({
             "url(\"data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E\")",
         }}
       />
-      {theme.lines && <RuledLines color={theme.lines} />}
+      {palette.lines && <RuledLines color={palette.lines} />}
 
       {/* Notebook margin */}
       <div
         aria-hidden
-        className={cn("pointer-events-none absolute inset-y-0 start-7 w-px opacity-90 sm:start-9", theme.rule)}
+        className="magazine-rule-fill pointer-events-none absolute inset-y-0 start-7 w-px opacity-90 sm:start-9"
       />
 
       <header
         className={cn(
-          "relative px-6 pb-4 pt-6 sm:px-11 sm:pt-8",
-          cover ? "sm:pt-12" : "",
-          "border-b",
-          theme.rule
+          "magazine-rule relative border-b px-6 pb-4 pt-6 sm:px-11 sm:pt-8",
+          cover ? "sm:pt-12" : ""
         )}
       >
         <div className="flex items-center justify-between gap-3">
-          <span className={cn("text-[10px] font-semibold uppercase tracking-[0.28em]", theme.muted)}>
+          <span className="magazine-muted text-[10px] font-semibold uppercase tracking-[0.28em]">
             {cover ? "الغلاف" : `صفحة ${page.order}`}
           </span>
           {cover && (
-            <span className={cn("flex items-center gap-1 text-[10px] font-semibold tracking-wide", theme.ornament)}>
+            <span className="magazine-ornament flex items-center gap-1 text-[10px] font-semibold tracking-wide">
               <Sparkles className="size-3.5" />
               مجلة المجموعة
             </span>
@@ -374,7 +412,7 @@ function PageSurface({
           </h3>
         )}
         {page.subtitle && (
-          <p className={cn("mt-3 max-w-prose text-sm leading-relaxed sm:text-base", theme.muted)}>
+          <p className="magazine-muted mt-3 max-w-prose text-sm leading-relaxed sm:text-base">
             {page.subtitle}
           </p>
         )}
@@ -386,30 +424,26 @@ function PageSurface({
         isCanvas ? "p-4 sm:p-6" : "overflow-y-auto px-6 py-6 sm:px-11 sm:py-8"
       )}>
         {blocks.length === 0 ? (
-          <div className={cn("flex h-56 flex-col items-center justify-center gap-2 text-center", theme.muted)}>
+          <div className="magazine-muted flex h-56 flex-col items-center justify-center gap-2 text-center">
             <BookOpen className="size-9 opacity-35" />
             <p className="text-sm">هذه الصفحة فارغة</p>
           </div>
         ) : isCanvas ? (
           <MagazineCanvasView
             blocks={blocks}
-            renderBlock={block => <BlockView block={block} muted={theme.muted} canvas />}
+            renderBlock={block => <BlockView block={block} mutedColor={palette.muted} canvas />}
           />
         ) : (
           <div className="space-y-8 sm:space-y-10">
             {blocks.map((block) => (
-              <BlockView key={block._id} block={block} muted={theme.muted} />
+              <BlockView key={block._id} block={block} mutedColor={palette.muted} />
             ))}
           </div>
         )}
       </div>
 
       <footer
-        className={cn(
-          "relative flex items-center justify-between border-t px-6 py-3 text-[10px] tracking-wider sm:px-11",
-          theme.rule,
-          theme.muted
-        )}
+        className="magazine-rule magazine-muted relative flex items-center justify-between border-t px-6 py-3 text-[10px] tracking-wider sm:px-11"
       >
         <span>مجلة المجموعة</span>
         <span className="tabular-nums">{page.order}</span>
@@ -668,6 +702,7 @@ interface Props {
   groupId:        string
   currentUserId?: string
   canModerate?:   boolean
+  appearance?:    MagazineAppearance | null
 }
 
 export function MagazineFlipReader({
@@ -676,6 +711,7 @@ export function MagazineFlipReader({
   groupId,
   currentUserId = "",
   canModerate = false,
+  appearance = null,
 }: Props) {
   const [index, setIndex] = useState(0)
   const [animating, setAnimating] = useState<"next" | "prev" | null>(null)
@@ -803,7 +839,7 @@ export function MagazineFlipReader({
 
           <div className="relative overflow-visible rounded-lg bg-transparent">
             <div className="relative">
-              <PageSurface page={basePage} cover={basePage.isCover ?? false} />
+              <PageSurface page={basePage} appearance={appearance} cover={basePage.isCover ?? false} />
 
               {/* The current page lifts and turns away to reveal the next page. */}
               {isFlipping && (
@@ -813,7 +849,7 @@ export function MagazineFlipReader({
                     outClass
                   )}
                 >
-                  <PageSurface page={page} cover={page.isCover ?? false} />
+                  <PageSurface page={page} appearance={appearance} cover={page.isCover ?? false} />
                 </div>
               )}
             </div>

@@ -6,6 +6,7 @@ import { magazineUpload } from "../../middleware/upload";
 import {
   setEditorsSchema,
   publishSchema,
+  updateMagazineAppearanceSchema,
   reorderPagesSchema,
   updateMagazinePageSchema,
   createTextBlockSchema,
@@ -29,6 +30,7 @@ magazineRouter.use(authenticate, userLimiter);
 magazineRouter.get (  "/",             Ctrl.getMagazine);
 magazineRouter.put (  "/publish",      validate(publishSchema),    Ctrl.setPublished);
 magazineRouter.put (  "/editors",      validate(setEditorsSchema), Ctrl.setEditors);
+magazineRouter.patch("/appearance",    validate(updateMagazineAppearanceSchema), Ctrl.updateAppearance);
 
 // ── Pages ─────────────────────────────────────────────────
 magazineRouter.post(  "/pages",                   Ctrl.addPage);

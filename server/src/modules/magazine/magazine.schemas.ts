@@ -15,6 +15,21 @@ export const publishSchema = z.object({
   isPublished: z.boolean(),
 });
 
+/** Magazine-wide colors that override the per-page theme surfaces. */
+const hexColorSchema = z
+  .string()
+  .regex(/^#[0-9a-fA-F]{6}$/, "اللون يجب أن يكون بصيغة #RRGGBB");
+
+export const updateMagazineAppearanceSchema = z
+  .object({
+    backgroundColor: hexColorSchema.nullable().optional(),
+    textColor:       hexColorSchema.nullable().optional(),
+  })
+  .refine(
+    (dto) => dto.backgroundColor !== undefined || dto.textColor !== undefined,
+    "أرسل لون خلفية أو لون نص"
+  );
+
 // ── Pages ─────────────────────────────────────────────────
 
 export const reorderPagesSchema = z.object({
@@ -140,6 +155,7 @@ export type UpdateBlockPositionDto = z.infer<typeof updateBlockPositionSchema>;
 export type UpdateBlockPositionsDto = z.infer<typeof updateBlockPositionsSchema>;
 export type SetEditorsDto          = z.infer<typeof setEditorsSchema>;
 export type PublishDto             = z.infer<typeof publishSchema>;
+export type UpdateMagazineAppearanceDto = z.infer<typeof updateMagazineAppearanceSchema>;
 export type ReorderPagesDto        = z.infer<typeof reorderPagesSchema>;
 export type UpdateMagazinePageDto  = z.infer<typeof updateMagazinePageSchema>;
 export type CreateTextBlockDto     = z.infer<typeof createTextBlockSchema>;

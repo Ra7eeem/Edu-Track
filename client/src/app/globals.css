@@ -336,6 +336,19 @@
   transform-style: preserve-3d;
 }
 
+/* Colors are injected as CSS variables so one magazine-wide palette can
+   restyle every page at runtime. */
+.magazine-page {
+  background-color: var(--mag-bg);
+  color: var(--mag-fg);
+  border-color: var(--mag-rule);
+}
+
+.magazine-rule      { border-color: var(--mag-rule); }
+.magazine-rule-fill { background-color: var(--mag-rule); }
+.magazine-muted     { color: var(--mag-muted); }
+.magazine-ornament  { color: var(--mag-ornament); }
+
 .magazine-page-shadow {
   box-shadow:
     0 1px 0 rgba(255, 255, 255, 0.7) inset,

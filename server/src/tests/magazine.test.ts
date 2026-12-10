@@ -107,6 +107,53 @@ describe("Magazine team editors", () => {
   });
 });
 
+describe("Magazine appearance colors", () => {
+  it("lets an assigned editor set magazine-wide colors and persists them", async () => {
+    const { groupId, teacherId, memberId, outsiderId, teamId } = await setup();
+
+    await MagazineService.setEditors(groupId, teacherId, Role.TEACHER, {
+      teamIds: [teamId],
+    });
+
+    const updated = await MagazineService.updateAppearance(
+      groupId,
+      memberId,
+      Role.STUDENT,
+      { backgroundColor: "#FBEAEF", textColor: "#4A1D2B" }
+    );
+    expect(updated.backgroundColor).toBe("#FBEAEF");
+    expect(updated.textColor).toBe("#4A1D2B");
+
+    const view = await MagazineService.getMagazine(groupId, teacherId, Role.TEACHER);
+    expect(view.magazine.backgroundColor).toBe("#FBEAEF");
+    expect(view.magazine.textColor).toBe("#4A1D2B");
+
+    await expect(
+      MagazineService.updateAppearance(groupId, outsiderId, Role.STUDENT, {
+        backgroundColor: "#000000",
+      })
+    ).rejects.toMatchObject({ statusCode: 403 });
+  });
+
+  it("clears the color overrides back to the page themes", async () => {
+    const { groupId, teacherId } = await setup();
+
+    await MagazineService.updateAppearance(groupId, teacherId, Role.TEACHER, {
+      backgroundColor: "#0F172A",
+      textColor: "#E8EDF7",
+    });
+    const cleared = await MagazineService.updateAppearance(
+      groupId,
+      teacherId,
+      Role.TEACHER,
+      { backgroundColor: null, textColor: null }
+    );
+
+    expect(cleared.backgroundColor).toBeNull();
+    expect(cleared.textColor).toBeNull();
+  });
+});
+
 describe("Magazine free-form canvas", () => {
   it("lets a team member position blocks and blocks outsiders", async () => {
     const { groupId, teacherId, memberId, outsiderId, teamId } = await setup();

@@ -6,6 +6,7 @@ import * as Svc from "./magazine.service";
 import {
   SetEditorsDto,
   PublishDto,
+  UpdateMagazineAppearanceDto,
   ReorderPagesDto,
   UpdateMagazinePageDto,
   CreateTextBlockDto,
@@ -67,6 +68,16 @@ export const setPublished = asyncHandler(async (req: Request, res: Response) => 
     req.body as PublishDto
   );
   sendSuccess(res, mag, 200, req.body.isPublished ? "تم نشر المجلة" : "تم إخفاء المجلة");
+});
+
+export const updateAppearance = asyncHandler(async (req: Request, res: Response) => {
+  const mag = await Svc.updateAppearance(
+    p(req.params.groupId),
+    req.user!.userId,
+    req.user!.role,
+    req.body as UpdateMagazineAppearanceDto
+  );
+  sendSuccess(res, mag, 200, "تم تحديث ألوان المجلة");
 });
 
 // ─────────────────────────────────────────

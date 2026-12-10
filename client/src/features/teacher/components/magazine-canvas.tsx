@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import { Rnd } from "react-rnd"
-import { GripVertical, Loader2, RotateCcw, Save } from "lucide-react"
+import { GripVertical, LayoutGrid, Loader2, RotateCcw, Save } from "lucide-react"
 import { cn } from "@/shared/lib/tailwind-cn"
 import { Button } from "@/shared/components/ui/button"
 import {
@@ -203,6 +203,48 @@ export function MagazineCanvasEditor({
     setSavedCount(0)
   }
 
+  /**
+   * Stack every element in one neat column, keeping blocks in their current
+   * order and proportional heights. The result is staged like a manual drag,
+   * so it becomes visible to readers only after "حفظ المواضع".
+   */
+  const autoArrange = () => {
+    if (blocks.length === 0 || saving) return
+
+    const topPct    = 5
+    const bottomPct = 95
+    const marginX   = 5
+    const gapPx     = 12
+    const topPx     = (topPct / 100) * CANVAS_REF_HEIGHT
+    const bottomPx  = (bottomPct / 100) * CANVAS_REF_HEIGHT
+    const available = bottomPx - topPx - gapPx * (blocks.length - 1)
+
+    const weights = blocks.map((block, index) => {
+      const rect = overrides[block._id] ?? resolveCanvasRect(block, index)
+      return Math.max(50, rect.h)
+    })
+    const totalWeight = weights.reduce((sum, weight) => sum + weight, 0)
+
+    let cursor = topPx
+    const arranged: Record<string, CanvasRect> = {}
+    blocks.forEach((block, index) => {
+      const height = Math.max(40, (weights[index] / totalWeight) * available)
+      arranged[block._id] = {
+        x:        marginX,
+        y:        round((cursor / CANVAS_REF_HEIGHT) * 100),
+        w:        90,
+        h:        Math.round(height),
+        z:        index + 1,
+        rotation: 0,
+      }
+      cursor += height + gapPx
+    })
+
+    setOverrides(arranged)
+    setErr("")
+    setSavedCount(0)
+  }
+
   const ready = size.width > 0 && size.height > 0
   const scale = ready ? size.width / CANVAS_REF_WIDTH : 1
 
@@ -216,6 +258,18 @@ export function MagazineCanvasEditor({
           </p>
         </div>
         <div className="flex items-center gap-1.5">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={autoArrange}
+            disabled={blocks.length === 0 || saving}
+            className="h-7 gap-1 px-2 text-[11px]"
+            title="رتّب العناصر في عمود مرتب ثم احفظ المواضع"
+          >
+            <LayoutGrid className="size-3" />
+            ترتيب تلقائي
+          </Button>
           {savedCount > 0 && dirtyCount === 0 && (
             <span className="text-[11px] font-medium text-emerald-600">
               تم حفظ {savedCount} عنصر
