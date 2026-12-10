@@ -140,6 +140,55 @@ export async function createClassTask(
   return task;
 }
 
+const DEFAULT_DAILY_WORSHIP_TASKS = [
+  {
+    title: "الصلوات الخمس في وقتها",
+    description: "المحافظة على أداء الفروض الخمسة في أوقاتها",
+  },
+  {
+    title: "أذكار الصباح والمساء",
+    description: "قراءة أذكار الصباح والمساء يومياً",
+  },
+  {
+    title: "ورد القرآن اليومي (صفحة على الأقل)",
+    description: "قراءة ما تيسر من القرآن الكريم يومياً",
+  },
+  {
+    title: "صلاة الوتر (ركعة على الأقل قبل النوم)",
+    description: "أداء صلاة الوتر ولو ركعة قبل النوم",
+  },
+  {
+    title: "أذكار النوم",
+    description: "قراءة أذكار النوم قبل المبيت",
+  },
+] as const;
+
+async function ensureDefaultDailyTasks(classroomId: string, fallbackUserId: string) {
+  const existingDaily = await ClassTask.countDocuments({
+    classroom: classroomId,
+    type: TaskType.DAILY,
+  });
+  if (existingDaily > 0) return;
+
+  const [group, teacherLink] = await Promise.all([
+    Group.findById(classroomId).select("createdBy").lean(),
+    GroupTeacher.findOne({ group: classroomId }).select("teacher").lean(),
+  ]);
+  const ownerId = group?.createdBy ?? teacherLink?.teacher ?? fallbackUserId;
+
+  await ClassTask.insertMany(
+    DEFAULT_DAILY_WORSHIP_TASKS.map((t) => ({
+      classroom: classroomId,
+      teacher: ownerId,
+      title: t.title,
+      description: t.description,
+      type: TaskType.DAILY,
+      dueDate: null,
+      isActive: true,
+    }))
+  );
+}
+
 // ─────────────────────────────────────────
 // 2. Get all class tasks with completion stats & streaks
 // ─────────────────────────────────────────
@@ -153,6 +202,8 @@ export async function getClassTasks(
     throw ApiError.badRequest("معرّف غير صالح");
   }
   await assertClassroomAccess(userId, role, classroomId);
+
+  await ensureDefaultDailyTasks(classroomId, userId);
 
   const todayStr = targetDateStr || getTodayDateStr();
 

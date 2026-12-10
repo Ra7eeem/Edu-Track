@@ -5,6 +5,7 @@ import {
   getStudentAttendanceApi,
   getStudentGroupsApi,
   getStudentProfileApi,
+  getStudentScoresApi,
 } from "@/features/student/apis/student.api"
 import { toPaginatedArray } from "@/shared/lib/api-helpers"
 import { cn } from "@/shared/lib/tailwind-cn"
@@ -17,10 +18,11 @@ import {
 import { LogOut } from "lucide-react"
 
 export default async function StudentProfilePage() {
-  const [profile, groupsResponse, notificationsResponse] = await Promise.all([
+  const [profile, groupsResponse, notificationsResponse, scoresResponse] = await Promise.all([
     getStudentProfileApi().catch(() => null),
     getStudentGroupsApi().catch(() => null),
     getNotificationsApi(50).catch(() => null),
+    getStudentScoresApi().catch(() => null),
   ])
 
   const groups = toPaginatedArray<ApiGroup>(groupsResponse)
@@ -31,6 +33,16 @@ export default async function StudentProfilePage() {
   const notifications = toPaginatedArray<ApiNotification>(notificationsResponse)
   const unread = notifications.filter((notification) => !notification.isRead).length
   const records = attendance
+
+  const scoresList: Array<{ group?: { _id?: string } | string; currentStreak?: number; longestStreak?: number }> =
+    Array.isArray(scoresResponse)
+      ? (scoresResponse as any)
+      : ((scoresResponse as { scores?: unknown[] } | null)?.scores as any) ?? []
+  const firstGroupId = firstGroup ? resolveId(firstGroup) : ""
+  const activeScore =
+    scoresList.find((s) => String((s.group as any)?._id ?? s.group) === firstGroupId) ?? scoresList[0]
+  const currentStreak = activeScore?.currentStreak ?? 0
+  const longestStreak = scoresList.reduce((max, s) => Math.max(max, s.longestStreak ?? 0), 0)
 
   return (
     <div className="flex flex-col">
@@ -51,6 +63,28 @@ export default async function StudentProfilePage() {
           </span>
           <p className="mt-3 text-base font-bold">{profile?.name}</p>
           <p className="text-sm text-muted-foreground">{firstGroup?.name}</p>
+        </div>
+
+        {/* Attendance Streak Stats */}
+        <div className="grid grid-cols-2 gap-3">
+          <div className="rounded-2xl border border-amber-300/50 bg-gradient-to-br from-amber-500/10 via-card to-background p-4 text-center shadow-sm">
+            <p className="text-2xl">🔥</p>
+            <p className="mt-1 font-display text-2xl font-bold text-amber-600 dark:text-amber-400">
+              {currentStreak}
+            </p>
+            <p className="mt-0.5 text-xs font-medium text-muted-foreground">
+              سلسلة الحضور الحالية
+            </p>
+          </div>
+          <div className="rounded-2xl border border-primary/30 bg-gradient-to-br from-primary/10 via-card to-background p-4 text-center shadow-sm">
+            <p className="text-2xl">🏆</p>
+            <p className="mt-1 font-display text-2xl font-bold text-primary">
+              {longestStreak}
+            </p>
+            <p className="mt-0.5 text-xs font-medium text-muted-foreground">
+              أطول سلسلة حضور مستمر
+            </p>
+          </div>
         </div>
 
         {records.length > 0 && (

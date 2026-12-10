@@ -83,7 +83,7 @@ export function CreateLessonModal({
             <div>
               <h3 className="text-base font-bold text-foreground">إضافة درس جديد</h3>
               <p className="text-xs text-muted-foreground">
-                ضمن كورس: <span className="font-semibold text-foreground">{courseTitle}</span>
+                ضمن سلسلة: <span className="font-semibold text-foreground">{courseTitle}</span>
               </p>
             </div>
           </div>

@@ -173,13 +173,15 @@ export interface ApiMonthlyScore {
 }
 
 export interface ApiRankingEntry {
-  rank:         number
-  score:        number
-  presentCount: number
-  lateCount:    number
-  absentCount:  number
-  bonusPoints:  number
-  student:      Pick<ApiUser, "id" | "_id" | "name" | "email" | "avatarUrl" | "grade">
+  rank:           number
+  score:          number
+  presentCount:   number
+  lateCount:      number
+  absentCount:    number
+  bonusPoints:    number
+  currentStreak?: number
+  longestStreak?: number
+  student:        Pick<ApiUser, "id" | "_id" | "name" | "email" | "avatarUrl" | "grade">
 }
 
 export interface ApiPost {

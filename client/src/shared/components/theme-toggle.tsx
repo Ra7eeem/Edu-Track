@@ -36,12 +36,12 @@ export function ThemeToggle({ className, showLabel = false }: ThemeToggleProps) 
   }
 
   const isDark = resolvedTheme === "dark"
-  const themeName = isDark ? "ليل الزمرد" : "ورق المخطوطة"
+  const themeName = isDark ? "داكن" : "فاتح"
 
   return (
     <button
       onClick={() => setTheme(isDark ? "light" : "dark")}
-      aria-label={isDark ? "التبديل إلى وضع ورق المخطوطة" : "التبديل إلى وضع ليل الزمرد"}
+      aria-label={isDark ? "التبديل إلى الوضع الفاتح" : "التبديل إلى الوضع الداكن"}
       className={cn(
         "h-10 px-3.5 inline-flex items-center gap-2 border border-border rounded bg-transparent",
         "text-foreground text-sm font-medium hover:bg-muted transition-colors cursor-pointer",

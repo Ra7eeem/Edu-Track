@@ -249,7 +249,17 @@ export function RankingClient({ groupId, initialRanking, currentMonth, currentYe
                       {entry.student.name[0]}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium">{entry.student.name}</p>
+                      <div className="flex items-center gap-1.5">
+                        <p className="truncate text-sm font-medium">{entry.student.name}</p>
+                        {(entry.currentStreak ?? 0) >= 2 && (
+                          <span
+                            title={`سلسلة حضور متتالي: ${entry.currentStreak} حصص`}
+                            className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-600 dark:text-amber-400"
+                          >
+                            🔥 {entry.currentStreak}
+                          </span>
+                        )}
+                      </div>
                       <div className="mt-0.5 flex items-center gap-2 text-[10px] text-muted-foreground">
                         <span className="text-emerald-600">{entry.presentCount} حضور</span>
                         {entry.lateCount > 0 && <span className="text-amber-600">{entry.lateCount} متأخر</span>}

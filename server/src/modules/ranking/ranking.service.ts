@@ -38,6 +38,8 @@ export async function getGroupRanking(groupId: string, req: Request) {
     lateCount: number;
     absentCount: number;
     bonusPoints: number;
+    currentStreak: number;
+    longestStreak: number;
   }> = [];
 
   const seenIds = new Set<string>();
@@ -55,6 +57,8 @@ export async function getGroupRanking(groupId: string, req: Request) {
         lateCount: (sc as any)?.lateCount ?? 0,
         absentCount: sc?.absentCount ?? 0,
         bonusPoints: (sc as any)?.bonusPoints ?? 0,
+        currentStreak: (sc as any)?.currentStreak ?? 0,
+        longestStreak: (sc as any)?.longestStreak ?? 0,
       });
     }
   }
@@ -72,6 +76,8 @@ export async function getGroupRanking(groupId: string, req: Request) {
           lateCount: (s as any)?.lateCount ?? 0,
           absentCount: s.absentCount ?? 0,
           bonusPoints: (s as any)?.bonusPoints ?? 0,
+          currentStreak: (s as any)?.currentStreak ?? 0,
+          longestStreak: (s as any)?.longestStreak ?? 0,
         });
       }
     }
@@ -92,13 +98,15 @@ export async function getGroupRanking(groupId: string, req: Request) {
       previousScore = s.score;
     }
     return {
-      rank:         currentRank,
-      student:      s.student,
-      score:        s.score,
-      presentCount: s.presentCount,
-      lateCount:    s.lateCount,
-      absentCount:  s.absentCount,
-      bonusPoints:  s.bonusPoints,
+      rank:          currentRank,
+      student:       s.student,
+      score:         s.score,
+      presentCount:  s.presentCount,
+      lateCount:     s.lateCount,
+      absentCount:   s.absentCount,
+      bonusPoints:   s.bonusPoints,
+      currentStreak: s.currentStreak,
+      longestStreak: s.longestStreak,
     };
   });
 

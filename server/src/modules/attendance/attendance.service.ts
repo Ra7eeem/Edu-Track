@@ -53,9 +53,6 @@ export async function recordAttendance(
     status: r.status,
   }));
 
-  // Find old session to compute diffs
-  const oldSession = await Attendance.findOne({ group: groupId, date }).lean();
-
   // Upsert session — idempotent: replace records for this date
   const session = await Attendance.findOneAndUpdate(
     { group: groupId, date },
@@ -63,34 +60,61 @@ export async function recordAttendance(
     { upsert: true, new: true }
   );
 
-  // Compute diffs and update StudentScore continuously
-  const scoreOps = dto.records.map((r) => {
-    const newStatus = r.status;
-    const oldRecord = oldSession?.records.find((old) => String(old.student) === r.studentId);
-    const oldStatus = oldRecord?.status;
+  // Recompute each student's attendance points & streaks chronologically across all sessions
+  const [allSessions, existingScores] = await Promise.all([
+    Attendance.find({ group: groupId }).sort({ date: 1 }).lean(),
+    StudentScore.find({ group: groupId, student: { $in: studentIds } }).lean(),
+  ]);
 
-    let incScore = ATTENDANCE_SCORE[newStatus] ?? 0;
-    let incPresent = newStatus === AttendanceStatus.PRESENT ? 1 : 0;
-    let incLate = newStatus === AttendanceStatus.LATE ? 1 : 0;
-    let incAbsent = newStatus === AttendanceStatus.ABSENT ? 1 : 0;
+  const existingMap = new Map<string, number>();
+  for (const s of existingScores) {
+    existingMap.set(String(s.student), s.bonusPoints ?? 0);
+  }
 
-    if (oldStatus) {
-      incScore -= ATTENDANCE_SCORE[oldStatus] ?? 0;
-      incPresent -= oldStatus === AttendanceStatus.PRESENT ? 1 : 0;
-      incLate -= oldStatus === AttendanceStatus.LATE ? 1 : 0;
-      incAbsent -= oldStatus === AttendanceStatus.ABSENT ? 1 : 0;
+  const scoreOps = studentIds.map((studentId) => {
+    let currentStreak = 0;
+    let longestStreak = 0;
+    let attendancePoints = 0;
+    let presentCount = 0;
+    let lateCount = 0;
+    let absentCount = 0;
+
+    for (const sess of allSessions) {
+      const rec = sess.records.find((r) => String(r.student) === studentId);
+      if (!rec) continue;
+
+      if (rec.status === AttendanceStatus.PRESENT) {
+        presentCount++;
+        currentStreak++;
+        if (currentStreak > longestStreak) longestStreak = currentStreak;
+        // Progressive streak bonus: +1 on 3rd & 4th, +2 on 5th & 6th, +3 on 7th & 8th...
+        const streakBonus = currentStreak >= 3 ? Math.floor((currentStreak - 1) / 2) : 0;
+        attendancePoints += (ATTENDANCE_SCORE.PRESENT ?? 2) + streakBonus;
+      } else if (rec.status === AttendanceStatus.LATE) {
+        lateCount++;
+        attendancePoints += ATTENDANCE_SCORE.LATE ?? 1;
+      } else if (rec.status === AttendanceStatus.ABSENT) {
+        absentCount++;
+        currentStreak = 0;
+        attendancePoints = Math.max(0, attendancePoints + (ATTENDANCE_SCORE.ABSENT ?? -1));
+      }
     }
 
+    const bonusPoints = existingMap.get(studentId) ?? 0;
+    const totalScore = Math.max(0, attendancePoints + bonusPoints);
+
     return StudentScore.findOneAndUpdate(
-      { student: r.studentId, group: groupId },
+      { student: studentId, group: groupId },
       {
-        $setOnInsert: { student: r.studentId, group: groupId, bonusPoints: 0 },
-        $inc: {
-          score: incScore,
-          presentCount: incPresent,
-          lateCount: incLate,
-          absentCount: incAbsent,
-        }
+        $setOnInsert: { student: studentId, group: groupId, bonusPoints: 0 },
+        $set: {
+          score: totalScore,
+          presentCount,
+          lateCount,
+          absentCount,
+          currentStreak,
+          longestStreak,
+        },
       },
       { upsert: true, new: true }
     );

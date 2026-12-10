@@ -98,11 +98,12 @@ export async function getClassroomTeams(
 
   // Load individual student scores for this classroom
   const studentScores = await StudentScore.find({ group: classroomId }).lean();
-  const scoreMap = new Map<string, { score: number; presentCount: number }>();
+  const scoreMap = new Map<string, { score: number; presentCount: number; currentStreak: number }>();
   for (const s of studentScores) {
     scoreMap.set(String(s.student), {
       score: s.score ?? 0,
       presentCount: s.presentCount ?? 0,
+      currentStreak: (s as any).currentStreak ?? 0,
     });
   }
 
@@ -117,16 +118,20 @@ export async function getClassroomTeams(
 
     const membersWithScores = ((team.members as unknown[]) || []).map((m: any) => {
       const mid = String(m._id || m.id);
-      const s = scoreMap.get(mid) || { score: 0, presentCount: 0 };
+      const s = scoreMap.get(mid) || { score: 0, presentCount: 0, currentStreak: 0 };
       return {
         ...m,
         individualScore: s.score,
         presentCount: s.presentCount,
+        currentStreak: s.currentStreak,
       };
     });
 
-    // Sort internal group leaderboard
-    membersWithScores.sort((a, b) => b.individualScore - a.individualScore);
+    // Sort internal team leaderboard using the exact same rules as overall ranking
+    membersWithScores.sort((a, b) => {
+      if (b.individualScore !== a.individualScore) return b.individualScore - a.individualScore;
+      return b.presentCount - a.presentCount;
+    });
 
     let currentMemberRank = 0;
     let prevMemberScore = -1;

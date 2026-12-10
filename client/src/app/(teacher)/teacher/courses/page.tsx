@@ -4,8 +4,8 @@ import { TeacherCoursesManager } from "@/features/courses/components/TeacherCour
 import { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "الكورسات والدروس | إديو تراك",
-  description: "إدارة ومتابعة الكورسات والدروس التعليمية وتحليلات مشاهدة الطلاب",
+  title: "سلاسل الدروس | معراج",
+  description: "إدارة ومتابعة سلاسل الدروس التعليمية وتحليلات مشاهدة الطلاب",
 };
 
 export default async function TeacherCoursesPage() {
@@ -14,7 +14,7 @@ export default async function TeacherCoursesPage() {
   return (
     <div className="flex flex-col font-sans">
       <TopBar
-        title="الكورسات والدروس"
+        title="سلاسل الدروس"
         subtitle={`مرحباً، ${session?.name ?? ""}`}
         notifHref="/teacher/notifications"
         userName={session?.name ?? ""}

@@ -32,7 +32,7 @@ interface NavItem {
 
 const teacherNav: NavItem[] = [
   { label: "الرئيسية",         href: "/teacher/dashboard",     icon: LayoutDashboard },
-  { label: "الكورسات والدروس", href: "/teacher/courses",       icon: Video           },
+  { label: "سلاسل الدروس",    href: "/teacher/courses",       icon: Video           },
   { label: "مجموعاتي",         href: "/teacher/groups",        icon: BookOpen        },
   { label: "المجلة",           href: "/teacher/magazine",      icon: Newspaper       },
   { label: "طلبات الانضمام",   href: "/teacher/join-requests", icon: UserCheck       },
@@ -43,7 +43,7 @@ const teacherNav: NavItem[] = [
 
 const studentNav: NavItem[] = [
   { label: "الرئيسية",         href: "/student/dashboard",     icon: LayoutDashboard },
-  { label: "الكورسات والدروس", href: "/student/courses",       icon: Video           },
+  { label: "سلاسل الدروس",    href: "/student/courses",       icon: Video           },
   { label: "مجموعتي",          href: "/student/group",         icon: BookOpen        },
   { label: "المجلة",           href: "/student/magazine",      icon: Newspaper       },
   { label: "الواجبات",         href: "/student/assignments",   icon: ClipboardList   },

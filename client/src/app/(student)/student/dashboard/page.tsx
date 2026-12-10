@@ -9,6 +9,7 @@ import { DashboardPostsFeed } from "./posts-feed"
 import { StudentTeamCard } from "@/features/student/components/student-team-card"
 import { StudentTaskBar } from "@/features/student/components/student-task-bar"
 import { StudentDashboardHighlights } from "@/features/student/components/student-dashboard-highlights"
+import { RamadanCountdownCard } from "@/shared/components/ramadan-countdown-card"
 import { ArrowLeft, CalendarCheck, Trophy, XCircle } from "lucide-react"
 import Link from "next/link"
 
@@ -45,6 +46,9 @@ export default async function StudentDashboard() {
       />
 
       <div className="mx-auto w-full max-w-2xl space-y-5 p-4 sm:p-6">
+        {/* Ramadan Event Countdown */}
+        <RamadanCountdownCard />
+
         {/* Module 1 & 3: Interactive Highlights Scroll & Daily Challenge */}
         <StudentDashboardHighlights
           currentStudentId={currentStudentId}
@@ -78,8 +82,8 @@ export default async function StudentDashboard() {
           {[
             { label: "حضور هذا الشهر", value: rankData?.presentCount ?? "—", icon: CalendarCheck, color: "text-primary", bg: "bg-primary/10", href: "/student/group" },
             { label: "أيام الغياب",    value: rankData?.absentCount  ?? "—", icon: XCircle,       color: "text-destructive", bg: "bg-destructive/10", href: "/student/group" },
-            { label: "نقاطي",          value: rankData?.score        ?? "—", icon: Trophy,        color: "text-accent",   bg: "bg-accent/10", href: "/student/group" },
-            { label: "ترتيبي",         value: rankData ? `#${rankData.rank}` : "—", icon: Trophy, color: "text-primary",   bg: "bg-primary/10", href: "/student/group" },
+            { label: "نقاطي",          value: rankData?.score        ?? "—", icon: Trophy,        color: "text-accent",   bg: "bg-accent/10", href: "/student/ranking" },
+            { label: "ترتيبي",         value: rankData ? `#${rankData.rank}` : "—", icon: Trophy, color: "text-primary",   bg: "bg-primary/10", href: "/student/ranking" },
           ].map((s) => {
             const CardContent = (
               <div className="rounded border border-border bg-card p-4 shadow-sm transition-all hover:border-accent h-full">

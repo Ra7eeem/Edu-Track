@@ -19,17 +19,17 @@ import { usePathname } from "next/navigation"
 import type { SidebarVariant } from "./sidebar"
 
 const teacherItems = [
-  { label: "الرئيسية",  href: "/teacher/dashboard",    icon: LayoutDashboard },
-  { label: "الكورسات",  href: "/teacher/courses",      icon: Video           },
-  { label: "مجموعاتي", href: "/teacher/groups",         icon: BookOpen        },
-  { label: "المجلة",  href: "/teacher/magazine",        icon: Newspaper       },
-  { label: "طلبات",    href: "/teacher/join-requests",  icon: UserCheck       },
-  { label: "إشعارات",  href: "/teacher/notifications",  icon: Bell            },
+  { label: "الرئيسية",     href: "/teacher/dashboard",    icon: LayoutDashboard },
+  { label: "الدروس",       href: "/teacher/courses",      icon: Video           },
+  { label: "مجموعاتي",    href: "/teacher/groups",         icon: BookOpen        },
+  { label: "المجلة",     href: "/teacher/magazine",        icon: Newspaper       },
+  { label: "طلبات",       href: "/teacher/join-requests",  icon: UserCheck       },
+  { label: "إشعارات",     href: "/teacher/notifications",  icon: Bell            },
 ]
 
 const studentItems = [
-  { label: "الرئيسية", href: "/student/dashboard",    icon: LayoutDashboard },
-  { label: "الكورسات", href: "/student/courses",      icon: Video           },
+  { label: "الرئيسية",    href: "/student/dashboard",    icon: LayoutDashboard },
+  { label: "الدروس",      href: "/student/courses",      icon: Video           },
   { label: "مجموعتي", href: "/student/group",          icon: BookOpen        },
   { label: "المجلة",  href: "/student/magazine",       icon: Newspaper       },
   { label: "الواجبات", href: "/student/assignments",   icon: ClipboardList   },

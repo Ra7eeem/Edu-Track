@@ -13,6 +13,8 @@ export interface IStudentScore extends Document {
   lateCount: number;
   absentCount: number;
   bonusPoints: number; // extra points added manually by teacher
+  currentStreak: number; // current consecutive PRESENT sessions
+  longestStreak: number; // all-time longest consecutive PRESENT sessions
   createdAt: Date;
   updatedAt: Date;
 }
@@ -54,6 +56,16 @@ const studentScoreSchema = new Schema<IStudentScore>(
       min: 0,
     },
     bonusPoints: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    currentStreak: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    longestStreak: {
       type: Number,
       default: 0,
       min: 0,

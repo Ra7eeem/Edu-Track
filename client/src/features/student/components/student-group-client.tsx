@@ -1,4 +1,4 @@
-﻿"use client"
+"use client"
 
 import { TopBar } from "@/shared/components/layout/topbar"
 import { useGroupPosts } from "@/features/teacher/hooks/use-group-posts"
@@ -45,7 +45,7 @@ import type { ApiMagazineData, ApiMagazineMessage } from "@/shared/types/api"
 const TABS = [
   { key: "posts",    label: "المنشورات"            },
   { key: "magazine", label: "المجلة 📖"             },
-  { key: "courses",  label: "الكورسات والدروس 🎬"  },
+  { key: "courses",  label: "سلاسل الدروس 🎬"      },
   { key: "ranking",  label: "الترتيب"              },
   { key: "members",  label: "الأعضاء"              },
 ]

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
 import {
@@ -56,7 +56,7 @@ export function CoursesTab({ classroomId, isTeacher = false }: Props) {
       <div className="flex h-64 items-center justify-center">
         <div className="text-center">
           <div className="mx-auto mb-3 h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-          <p className="text-sm text-muted-foreground">جاري تحميل الكورسات والدروس...</p>
+          <p className="text-sm text-muted-foreground">جاري تحميل سلاسل الدروس...</p>
         </div>
       </div>
     );
@@ -88,9 +88,9 @@ export function CoursesTab({ classroomId, isTeacher = false }: Props) {
             <Film className="h-6 w-6" />
           </div>
           <div>
-            <h2 className="text-lg font-bold text-foreground">الكورسات والدروس التعليمية</h2>
+            <h2 className="text-lg font-bold text-foreground">سلاسل الدروس التعليمية</h2>
             <p className="text-xs text-muted-foreground">
-              {courses.length} كورسات متاحة • {totalLessonsAll} درساً تعليمياً
+              {courses.length} سلاسل متاحة • {totalLessonsAll} درساً تعليمياً
               {!isTeacher && totalLessonsAll > 0 && ` • أنجزت ${completedLessonsAll} درساً (${overallProgressPct}%)`}
             </p>
           </div>
@@ -103,7 +103,7 @@ export function CoursesTab({ classroomId, isTeacher = false }: Props) {
             className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-primary-foreground shadow transition hover:opacity-90"
           >
             <Plus className="h-4 w-4" />
-            <span>إضافة كورس جديد</span>
+            <span>إضافة سلسلة دروس جديدة</span>
           </button>
         )}
       </div>
@@ -112,11 +112,11 @@ export function CoursesTab({ classroomId, isTeacher = false }: Props) {
       {courses.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-border py-16 text-center">
           <Film className="mx-auto mb-3 h-12 w-12 text-muted-foreground/40" />
-          <h3 className="text-base font-bold text-foreground">لا توجد كورسات مضافة حتى الآن</h3>
+          <h3 className="text-base font-bold text-foreground">لا توجد سلاسل دروس مضافة حتى الآن</h3>
           <p className="mt-1 text-xs text-muted-foreground">
             {isTeacher
-              ? "اضغط على زر إضافة كورس جديد بالأعلى لنشر الفيديوهات والدروس التعليمية."
-              : "لم يقم المعلم بنشر كورسات أو دروس في هذه المجموعة بعد."}
+              ? "اضغط على زر إضافة سلسلة دروس جديدة بالأعلى لنشر الفيديوهات والدروس التعليمية."
+              : "لم يقم المعلم بنشر سلاسل أو دروس في هذه المجموعة بعد."}
           </p>
           {isTeacher && (
             <button
@@ -125,7 +125,7 @@ export function CoursesTab({ classroomId, isTeacher = false }: Props) {
               className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground shadow transition hover:opacity-90"
             >
               <Plus className="h-4 w-4" />
-              <span>إضافة أول كورس الآن</span>
+              <span>إضافة أول سلسلة دروس الآن</span>
             </button>
           )}
         </div>
@@ -198,12 +198,12 @@ export function CoursesTab({ classroomId, isTeacher = false }: Props) {
 
                         <button
                           onClick={() => {
-                            if (confirm(`هل أنت متأكد من حذف كورس "${course.title}" وكافة دروسه؟`)) {
+                            if (confirm(`هل أنت متأكد من حذف سلسلة الدروس "${course.title}" وكافة دروسه؟`)) {
                               deleteCourseMutation.mutate(course._id);
                             }
                           }}
                           type="button"
-                          title="حذف الكورس"
+                          title="حذف السلسلة"
                           className="rounded-xl p-2 text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive"
                         >
                           <Trash2 className="h-4 w-4" />
@@ -232,7 +232,7 @@ export function CoursesTab({ classroomId, isTeacher = false }: Props) {
                       <div className="rounded-xl border border-dashed border-border/70 py-8 text-center">
                         <Video className="mx-auto mb-2 h-7 w-7 text-muted-foreground/40" />
                         <p className="text-xs text-muted-foreground">
-                          لا توجد دروس مضافة في هذا الكورس بعد.
+                          لا توجد دروس مضافة في هذه السلسلة بعد.
                         </p>
                         {isTeacher && (
                           <button
@@ -246,7 +246,7 @@ export function CoursesTab({ classroomId, isTeacher = false }: Props) {
                             className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
                           >
                             <Plus className="h-3.5 w-3.5" />
-                            <span>إضافة الدرس الأول لهذا الكورس</span>
+                            <span>إضافة الدرس الأول لهذه السلسلة</span>
                           </button>
                         )}
                       </div>

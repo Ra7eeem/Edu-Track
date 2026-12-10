@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import { useCreateCourse } from "../hooks/use-courses";
@@ -35,11 +35,11 @@ export function CreateCourseModal({ isOpen, onClose, classroomId }: Props) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) {
-      setError("يرجى إدخال عنوان الكورس");
+      setError("يرجى إدخال عنوان السلسلة");
       return;
     }
     if (!selectedClassroomId) {
-      setError("يرجى اختيار المجموعة التي سيظهر لها الكورس");
+      setError("يرجى اختيار المجموعة التي ستظهر لها السلسلة");
       return;
     }
     setError(null);
@@ -56,7 +56,7 @@ export function CreateCourseModal({ isOpen, onClose, classroomId }: Props) {
       setThumbnailUrl("");
       onClose();
     } catch (err: any) {
-      setError(err?.message || "حدث خطأ أثناء إنشاء الكورس");
+      setError(err?.message || "حدث خطأ أثناء إنشاء السلسلة");
     }
   };
 
@@ -73,8 +73,8 @@ export function CreateCourseModal({ isOpen, onClose, classroomId }: Props) {
               <BookOpen className="h-5 w-5" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-foreground">إضافة كورس جديد</h3>
-              <p className="text-xs text-muted-foreground">أنشئ كورساً جديداً وحدد المجموعة الموجه إليها</p>
+              <h3 className="text-base font-bold text-foreground">إضافة سلسلة دروس جديدة</h3>
+              <p className="text-xs text-muted-foreground">أنشئ سلسلة دروس جديدة وحدد المجموعة الموجهة إليها</p>
             </div>
           </div>
           <button
@@ -128,13 +128,13 @@ export function CreateCourseModal({ isOpen, onClose, classroomId }: Props) {
               <Users className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             </div>
             <p className="mt-1 text-[11px] text-muted-foreground">
-              سيتمكن طلاب هذه المجموعة فقط من الوصول إلى الكورس والدروس المضافة بداخله.
+              سيتمكن طلاب هذه المجموعة فقط من الوصول إلى السلسلة والدروس المضافة بداخلها.
             </p>
           </div>
 
           <div>
             <label className="mb-1.5 block text-xs font-bold text-foreground">
-              عنوان الكورس <span className="text-destructive">*</span>
+              عنوان السلسلة <span className="text-destructive">*</span>
             </label>
             <input
               type="text"
@@ -148,12 +148,12 @@ export function CreateCourseModal({ isOpen, onClose, classroomId }: Props) {
 
           <div>
             <label className="mb-1.5 block text-xs font-bold text-foreground">
-              وصف الكورس (اختياري)
+              وصف السلسلة (اختياري)
             </label>
             <textarea
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="اكتب نبذة مختصرة عن موضوعات هذا الكورس..."
+              placeholder="اكتب نبذة مختصرة عن موضوعات هذه السلسلة..."
               rows={3}
               className="w-full rounded-xl border border-border bg-background p-3.5 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
             />
@@ -189,7 +189,7 @@ export function CreateCourseModal({ isOpen, onClose, classroomId }: Props) {
               className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-5 py-2.5 text-xs font-bold text-primary-foreground shadow transition hover:opacity-90 disabled:opacity-50"
             >
               {createMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-              <span>{createMutation.isPending ? "جاري الحفظ..." : "إنشاء الكورس"}</span>
+              <span>{createMutation.isPending ? "جاري الحفظ..." : "إنشاء السلسلة"}</span>
             </button>
           </div>
         </form>

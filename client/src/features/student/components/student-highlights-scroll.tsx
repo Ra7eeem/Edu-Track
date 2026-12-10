@@ -2,6 +2,7 @@
 
 import { ApiUser, resolveId } from "@/shared/types/api"
 import { cn } from "@/shared/lib/tailwind-cn"
+import Link from "next/link"
 import {
   Trophy,
   Flame,
@@ -147,7 +148,10 @@ export function StudentHighlightsScroll({
 
         {/* 4: Current Student Rank Card (If not in top 3) */}
         {!isStudentInTop3 && rankData && (
-          <div className="relative flex w-64 shrink-0 snap-start flex-col justify-between rounded-3xl border-2 border-primary/40 bg-gradient-to-br from-primary/10 via-card to-background p-4 shadow-md ring-2 ring-primary/20">
+          <Link
+            href="/student/ranking"
+            className="relative flex w-64 shrink-0 snap-start flex-col justify-between rounded-3xl border-2 border-primary/40 bg-gradient-to-br from-primary/10 via-card to-background p-4 shadow-md ring-2 ring-primary/20 transition-all hover:border-primary"
+          >
             <div className="flex items-start justify-between">
               <span className="rounded-full bg-primary text-primary-foreground px-2.5 py-0.5 text-[11px] font-bold">
                 ترتيبي في المنصة 🎯
@@ -175,9 +179,9 @@ export function StudentHighlightsScroll({
 
             <div className="border-t border-border/40 pt-2 text-[11px] text-muted-foreground flex justify-between">
               <span>حضورك: {rankData.presentCount || 0} أيام</span>
-              <span className="text-primary font-bold">واصل التقدم!</span>
+              <span className="text-primary font-bold">عرض الترتيب ↗</span>
             </div>
-          </div>
+          </Link>
         )}
 
         {/* 5: My Team Card */}

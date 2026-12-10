@@ -4,8 +4,8 @@ import { StudentCoursesViewer } from "@/features/courses/components/StudentCours
 import { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "دوراتي وكورساتي | إديو تراك",
-  description: "متابعة ومشاهدة الكورسات والدروس التعليمية والواجبات المرئية",
+  title: "سلاسل الدروس | معراج",
+  description: "متابعة ومشاهدة سلاسل الدروس التعليمية والواجبات المرئية",
 };
 
 export default async function StudentCoursesPage() {
@@ -14,7 +14,7 @@ export default async function StudentCoursesPage() {
   return (
     <div className="flex flex-col font-sans">
       <TopBar
-        title="الكورسات والدروس"
+        title="سلاسل الدروس"
         subtitle={`مرحباً، ${session?.name?.split(" ")[0] ?? ""}`}
         notifHref="/student/notifications"
         userName={session?.name ?? "طالب"}

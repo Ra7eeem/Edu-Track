@@ -19,7 +19,7 @@ export const GRADE_LABELS: Record<Grade, string> = {
 export const ATTENDANCE_SCORE = {
   PRESENT: 2,
   LATE:    1,
-  ABSENT:  0,
+  ABSENT:  -1,
 } as const;
 
 export const DEFAULT_PAGE = 1;

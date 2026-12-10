@@ -3,6 +3,7 @@ import { Button } from "@/shared/components/ui/button"
 import { getTeacherDashboardApi } from "@/features/teacher/apis/teacher.api"
 import type { TeacherDashboardData } from "@/features/teacher/types/teacher"
 import { getSessionData } from "@/shared/lib/session"
+import { RamadanCountdownCard } from "@/shared/components/ramadan-countdown-card"
 import { ArrowLeft, BookOpen, CalendarCheck, Users, XCircle } from "lucide-react"
 import Link from "next/link"
 
@@ -47,6 +48,9 @@ export default async function TeacherDashboard() {
       />
 
       <div className="mx-auto w-full max-w-5xl space-y-6 p-4 sm:p-6">
+        {/* Ramadan Event Countdown */}
+        <RamadanCountdownCard />
+
         {/* Stats */}
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {[

@@ -1,9 +1,7 @@
 "use client"
 
 import { useEffect, useRef } from "react"
-import { useQuery } from "@tanstack/react-query"
-import { clientFetch } from "@/shared/lib/api-client"
-import { ApiNotification } from "@/shared/types/api"
+import { useNotifications } from "@/features/groups/hooks/use-notifications"
 import { playWhatsAppSound } from "@/shared/lib/audio"
 import { Bell } from "lucide-react"
 import Link from "next/link"
@@ -15,28 +13,13 @@ interface Props {
 
 export function TopBarNotificationBell({ notifHref, initialUnreadCount = 0 }: Props) {
   const prevCountRef = useRef<number | null>(null)
+  const { data } = useNotifications()
 
-  const { data } = useQuery({
-    queryKey: ["notifications"],
-    queryFn: async () => {
-      try {
-        const res = await clientFetch<{
-          data: ApiNotification[]
-          unreadCount?: number
-        }>("/api/notifications?limit=50")
-        const list = Array.isArray(res) ? res : res?.data ?? []
-        const count = res?.unreadCount ?? list.filter((n) => !n.isRead).length
-        return { list, count }
-      } catch {
-        return null
-      }
-    },
-    staleTime: 5 * 1000,
-    refetchInterval: 15 * 1000, // Polls every 15s seamlessly on Vercel
-    refetchIntervalInBackground: false,
-  })
-
-  const unreadCount = data ? data.count : initialUnreadCount
+  const unreadCount = (() => {
+    if (!data) return initialUnreadCount
+    const list = Array.isArray(data) ? data : (data.data ?? [])
+    return list.filter((n) => !n.isRead).length
+  })()
 
   useEffect(() => {
     if (prevCountRef.current !== null && unreadCount > prevCountRef.current) {

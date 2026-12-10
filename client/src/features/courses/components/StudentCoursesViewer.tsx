@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
 import { useMyCourses } from "../hooks/use-courses";
@@ -58,7 +58,7 @@ export function StudentCoursesViewer() {
               <Film className="h-6 w-6" />
             </div>
             <div>
-              <h1 className="text-xl font-bold text-foreground">دوراتي وكورساتي التعليمية</h1>
+              <h1 className="text-xl font-bold text-foreground">سلاسل الدروس التعليمية</h1>
               <p className="text-xs text-muted-foreground">
                 شاهد شروحات دروسك واستكمل مسيرتك التعليمية بكل تميز
               </p>
@@ -99,7 +99,7 @@ export function StudentCoursesViewer() {
           type="text"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="ابحث باسم الكورس أو محتوى الدرس..."
+          placeholder="ابحث باسم السلسلة أو محتوى الدرس..."
           className="w-full rounded-xl border border-border bg-card py-2.5 pl-4 pr-10 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20 shadow-sm"
         />
       </div>
@@ -109,15 +109,15 @@ export function StudentCoursesViewer() {
         <div className="flex h-64 items-center justify-center">
           <div className="text-center">
             <div className="mx-auto mb-3 h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-            <p className="text-sm text-muted-foreground">جاري تحميل كورساتك...</p>
+            <p className="text-sm text-muted-foreground">جاري تحميل سلاسل الدروس...</p>
           </div>
         </div>
       ) : filteredCourses.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-border/80 bg-card/60 p-12 text-center">
           <Video className="mx-auto mb-3 h-12 w-12 text-muted-foreground/30" />
-          <h3 className="text-base font-bold text-foreground">لا توجد كورسات متاحة حالياً</h3>
+          <h3 className="text-base font-bold text-foreground">لا توجد سلاسل دروس متاحة حالياً</h3>
           <p className="mx-auto mt-1 max-w-sm text-xs text-muted-foreground">
-            لم يقم معلموك برفع دروس أو كورسات جديدة لمجموعتك الدراسية حتى الآن. ستظهر هنا فور نشرها.
+            لم يقم معلموك برفع دروس أو سلاسل جديدة لمجموعتك الدراسية حتى الآن. ستظهر هنا فور نشرها.
           </p>
         </div>
       ) : (
@@ -209,7 +209,7 @@ export function StudentCoursesViewer() {
                   <div className="p-4 sm:p-5 flex flex-col gap-2.5">
                     {lessons.length === 0 ? (
                       <p className="text-center text-xs text-muted-foreground py-4">
-                        لا توجد دروس مضافة في هذا الكورس بعد.
+                        لا توجد دروس مضافة في هذه السلسلة بعد.
                       </p>
                     ) : (
                       lessons.map((lesson: ApiLesson, index: number) => {

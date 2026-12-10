@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
 import {
@@ -83,7 +83,7 @@ export function TeacherCoursesManager() {
             <Film className="h-6 w-6" />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-foreground">الكورسات والدروس التعليمية</h1>
+            <h1 className="text-xl font-bold text-foreground">سلاسل الدروس التعليمية</h1>
             <p className="text-xs text-muted-foreground">
               إدارة المحتوى المرئي وتتبع تحليلات المشاهدة الدقيقة للطلاب
             </p>
@@ -96,7 +96,7 @@ export function TeacherCoursesManager() {
           className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-primary-foreground shadow transition hover:opacity-90"
         >
           <Plus className="h-4 w-4" />
-          <span>إنشاء كورس جديد</span>
+          <span>إنشاء سلسلة دروس جديدة</span>
         </button>
       </div>
 
@@ -105,7 +105,7 @@ export function TeacherCoursesManager() {
         <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
           <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
             <BookOpen className="h-4 w-4 text-primary" />
-            <span>إجمالي الكورسات</span>
+            <span>إجمالي السلاسل</span>
           </div>
           <p className="mt-2 text-2xl font-bold text-foreground">{totalCourses}</p>
         </div>
@@ -156,7 +156,7 @@ export function TeacherCoursesManager() {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="ابحث باسم الكورس أو الدرس..."
+            placeholder="ابحث باسم السلسلة أو الدرس..."
             className="w-full rounded-lg border border-border bg-background py-1.5 pl-3 pr-8 text-xs outline-none transition focus:border-primary focus:ring-1 focus:ring-primary/20"
           />
         </div>
@@ -167,17 +167,17 @@ export function TeacherCoursesManager() {
         <div className="flex h-64 items-center justify-center">
           <div className="text-center">
             <div className="mx-auto mb-3 h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-            <p className="text-sm text-muted-foreground">جاري تحميل الكورسات...</p>
+            <p className="text-sm text-muted-foreground">جاري تحميل السلاسل...</p>
           </div>
         </div>
       ) : filteredCourses.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-border/80 bg-card/50 p-12 text-center">
           <BookOpen className="mx-auto mb-3 h-12 w-12 text-muted-foreground/30" />
-          <h3 className="text-base font-bold text-foreground">لا توجد كورسات متاحة</h3>
+          <h3 className="text-base font-bold text-foreground">لا توجد سلاسل دروس متاحة</h3>
           <p className="mx-auto mt-1 max-w-sm text-xs text-muted-foreground">
             {selectedGroupId
-              ? "لم يتم إضافة كورسات لهذه المجموعة بعد. اضغط على الزر أدناه لإنشاء أول كورس."
-              : "لم تقم بإنشاء أي كورس حتى الآن. ابدأ بإضافة أول كورس تعليمي وربطه بمجموعتك."}
+              ? "لم يتم إضافة سلاسل دروس لهذه المجموعة بعد. اضغط على الزر أدناه لإنشاء أول سلسلة."
+              : "لم تقم بإنشاء أي سلسلة دروس حتى الآن. ابدأ بإضافة أول سلسلة تعليمية وربطه بمجموعتك."}
           </p>
           <button
             onClick={() => setIsCreateCourseOpen(true)}
@@ -185,7 +185,7 @@ export function TeacherCoursesManager() {
             className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground shadow transition hover:opacity-90"
           >
             <Plus className="h-4 w-4" />
-            <span>إنشاء كورس الآن</span>
+            <span>إنشاء سلسلة دروس الآن</span>
           </button>
         </div>
       ) : (
@@ -256,14 +256,14 @@ export function TeacherCoursesManager() {
 
                     <button
                       onClick={() => {
-                        if (confirm(`هل أنت متأكد من حذف كورس "${course.title}" وكافة الدروس الملحقة به؟`)) {
+                        if (confirm(`هل أنت متأكد من حذف سلسلة الدروس "${course.title}" وكافة الدروس الملحقة به؟`)) {
                           deleteCourseMutation.mutate(courseId);
                         }
                       }}
                       disabled={deleteCourseMutation.isPending}
                       type="button"
                       className="rounded-xl border border-border p-2 text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive"
-                      title="حذف الكورس"
+                      title="حذف السلسلة"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -290,7 +290,7 @@ export function TeacherCoursesManager() {
                       <div className="rounded-xl border border-dashed border-border/70 py-6 text-center">
                         <Video className="mx-auto mb-1.5 h-6 w-6 text-muted-foreground/40" />
                         <p className="text-xs font-medium text-muted-foreground">
-                          لا توجد دروس في هذا الكورس حتى الآن.
+                          لا توجد دروس في هذه السلسلة حتى الآن.
                         </p>
                         <button
                           onClick={() =>
