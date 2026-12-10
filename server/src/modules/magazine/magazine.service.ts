@@ -51,6 +51,40 @@ function defaultCanvasPosition(
   };
 }
 
+/**
+ * Estimate a tight canvas width (%) and height (px on 794x1123 canvas)
+ * so newly added text blocks fit their actual content without excess empty space.
+ */
+function estimateTextCanvasBox(
+  title: string | null | undefined,
+  content: string,
+  fontSize = 16,
+  textStyle: string = "body"
+) {
+  const lines = content.split("\n");
+  const maxChars = Math.max(
+    ...lines.map((l) => l.length),
+    title ? Math.ceil(title.length * (20 / fontSize)) : 0,
+    1
+  );
+  const charW = fontSize * 0.58;
+  const desiredWidthPx = maxChars * charW + (textStyle === "quote" ? 56 : 36);
+  const canvasW = Math.min(88, Math.max(18, Math.ceil((desiredWidthPx / 794) * 100)));
+
+  const boxWidthPx = Math.max(80, (canvasW / 100) * 794 - 24);
+  const charsPerLine = Math.max(8, Math.floor(boxWidthPx / charW));
+  const visualLines = lines.reduce(
+    (sum, line) => sum + Math.max(1, Math.ceil(line.length / charsPerLine)),
+    0
+  );
+
+  const lineHeight = fontSize * (textStyle === "heading" ? 1.375 : 1.625);
+  const titleHeight = title ? 36 : 0;
+  const canvasH = Math.min(900, Math.max(44, Math.ceil(titleHeight + visualLines * lineHeight + 36)));
+
+  return { canvasW, canvasH };
+}
+
 // ─────────────────────────────────────────
 // Authorization helpers
 // ─────────────────────────────────────────
@@ -426,13 +460,22 @@ export async function addTextBlock(
     .sort({ order: -1 })
     .lean();
   const nextOrder = (last?.order ?? 0) + 1;
+  const basePos = defaultCanvasPosition("text", nextOrder);
+  const textBox = estimateTextCanvasBox(
+    dto.title,
+    dto.content,
+    dto.fontSize ?? 16,
+    dto.textStyle ?? "body"
+  );
 
   return MagazineBlock.create({
     page:      pageId,
     magazine:  magazine!._id,
     kind:      "text",
     order:     nextOrder,
-    ...defaultCanvasPosition("text", nextOrder),
+    ...basePos,
+    canvasW:   textBox.canvasW,
+    canvasH:   textBox.canvasH,
     title:     dto.title ?? null,
     content:   dto.content,
     align:     dto.align     ?? "start",

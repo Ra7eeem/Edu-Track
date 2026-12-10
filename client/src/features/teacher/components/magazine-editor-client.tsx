@@ -232,6 +232,7 @@ function BlockPreview({ block, canvas = false }: { block: ApiMagazineBlock; canv
     const fontSize = block.fontSize ?? 16
     const style = { fontSize: canvas ? canvasFontSize(fontSize) : `${fontSize}px` }
     const width = canvas ? 100 : (block.width ?? 100)
+    const textContent = block.content?.endsWith("\n") ? `${block.content}\u200B` : block.content
 
     return (
       <div className={cn("flex w-full", justifyClass, canvas && "h-full overflow-hidden")}>
@@ -245,23 +246,23 @@ function BlockPreview({ block, canvas = false }: { block: ApiMagazineBlock; canv
             </p>
           )}
           {block.textStyle === "heading" ? (
-            <p className="font-display font-bold leading-snug" style={style}>
-              {block.content}
+            <p className="whitespace-pre-wrap font-display font-bold leading-snug" style={style}>
+              {textContent}
             </p>
           ) : block.textStyle === "quote" ? (
             <blockquote
-              className="border-s-4 border-current/30 ps-4 italic leading-relaxed"
+              className="whitespace-pre-wrap border-s-4 border-current/30 ps-4 italic leading-relaxed"
               style={style}
             >
-              {block.content}
+              {textContent}
             </blockquote>
           ) : block.textStyle === "caption" ? (
-            <p className="opacity-70 leading-relaxed" style={style}>
-              {block.content}
+            <p className="whitespace-pre-wrap opacity-70 leading-relaxed" style={style}>
+              {textContent}
             </p>
           ) : (
             <p className="whitespace-pre-wrap leading-relaxed" style={style}>
-              {block.content}
+              {textContent}
             </p>
           )}
         </div>
@@ -1030,11 +1031,12 @@ function PageSettingsPanel({
 // ─────────────────────────────────────────────────────────────────────────────
 
 function PageSection({
-  page, groupId, pages, onRefresh,
+  page, groupId, pages, magazine, onRefresh,
 }: {
   page:      ApiMagazinePage
   groupId:   string
   pages:     ApiMagazinePage[]
+  magazine:  ApiMagazineData["magazine"]
   onRefresh: () => Promise<void>
 }) {
   const [open, setOpen]       = useState(true)
@@ -1210,6 +1212,8 @@ function PageSection({
                 key={page._id}
                 groupId={groupId}
                 blocks={sortedBlocks}
+                backgroundColor={magazine.backgroundColor ?? DEFAULT_BACKGROUND}
+                textColor={magazine.textColor ?? DEFAULT_TEXT}
                 renderBlock={block => <BlockPreview block={block} canvas />}
                 onSaved={onRefresh}
               />
@@ -1697,6 +1701,7 @@ export function MagazineEditorClient({ groupId, data, groupTeams, isTeacher, onR
           page={page}
           groupId={groupId}
           pages={data.pages}
+          magazine={data.magazine}
           onRefresh={onRefresh}
         />
       ))}

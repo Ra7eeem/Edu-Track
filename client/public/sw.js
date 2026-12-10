@@ -1,6 +1,6 @@
 // Mi'raj Service Worker — caches attendance + register pages for offline use
-const CACHE_NAME = "mearaj-v2"
-const RUNTIME    = "mearaj-runtime-v2"
+const CACHE_NAME = "mearaj-v3"
+const RUNTIME    = "mearaj-runtime-v3"
 
 // ── Install ────────────────────────────────────────────────────────────────────
 self.addEventListener("install", () => {
@@ -28,6 +28,14 @@ self.addEventListener("fetch", event => {
 
   // Only handle GET from same origin
   if (request.method !== "GET" || url.origin !== self.location.origin) return
+
+  // Never intercept/cache Next.js dev chunks on localhost (prevents stale module/hydration errors)
+  if (
+    (url.hostname === "localhost" || url.hostname === "127.0.0.1") &&
+    url.pathname.startsWith("/_next/")
+  ) {
+    return
+  }
 
   // API calls — always network (auth tokens, fresh data)
   if (url.pathname.startsWith("/api/")) return

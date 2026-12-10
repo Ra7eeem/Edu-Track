@@ -191,6 +191,7 @@ function BlockView({
   const textStyle  = block.textStyle ?? "body"
 
   if (block.kind === "text") {
+    const textContent = block.content?.endsWith("\n") ? `${block.content}\u200B` : block.content
     return (
       <div className={cn("flex w-full", justify, canvas && "h-full overflow-hidden")}>
         <div className={cn("space-y-2", textAlign)} style={{ width: `${width}%` }}>
@@ -203,23 +204,23 @@ function BlockView({
             </h4>
           )}
           {textStyle === "heading" ? (
-            <p className="font-display font-bold leading-snug" style={style}>
-              {block.content}
+            <p className="whitespace-pre-wrap font-display font-bold leading-snug" style={style}>
+              {textContent}
             </p>
           ) : textStyle === "quote" ? (
             <blockquote className="relative border-s-4 border-current/25 ps-5">
               <Quote aria-hidden className="absolute -top-1 start-1 size-4 opacity-30" />
-              <p className="italic leading-relaxed" style={style}>
-                {block.content}
+              <p className="whitespace-pre-wrap italic leading-relaxed" style={style}>
+                {textContent}
               </p>
             </blockquote>
           ) : textStyle === "caption" ? (
-            <p className="leading-relaxed" style={{ ...style, color: mutedColor }}>
-              {block.content}
+            <p className="whitespace-pre-wrap leading-relaxed" style={{ ...style, color: mutedColor }}>
+              {textContent}
             </p>
           ) : (
             <p className="whitespace-pre-wrap leading-relaxed" style={style}>
-              {block.content}
+              {textContent}
             </p>
           )}
         </div>

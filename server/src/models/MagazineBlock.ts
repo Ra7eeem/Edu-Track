@@ -58,7 +58,7 @@ const magazineBlockSchema = new Schema<IMagazineBlock>(
     zIndex:      { type: Number, min: 1,   max: 100,  default: 1   },
     rotation:    { type: Number, min: -45, max: 45,   default: 0   },
     title:       { type: String, trim: true, maxlength: 200,  default: null },
-    content:     { type: String, trim: true, maxlength: 5000, default: null },
+    content:     { type: String, maxlength: 5000, default: null },
     storageKey:  { type: String, default: null },
     publicUrl:   { type: String, default: null },
     alt:         { type: String, trim: true, maxlength: 300, default: null },

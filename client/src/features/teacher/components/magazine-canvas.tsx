@@ -128,14 +128,18 @@ export function MagazineCanvasEditor({
   groupId,
   blocks,
   renderBlock,
+  backgroundColor,
+  textColor,
   className,
   onSaved,
 }: {
-  groupId:     string
-  blocks:      ApiMagazineBlock[]
-  renderBlock: (block: ApiMagazineBlock) => React.ReactNode
-  className?:  string
-  onSaved?:    () => Promise<void> | void
+  groupId:          string
+  blocks:           ApiMagazineBlock[]
+  renderBlock:      (block: ApiMagazineBlock) => React.ReactNode
+  backgroundColor?: string | null
+  textColor?:       string | null
+  className?:       string
+  onSaved?:         () => Promise<void> | void
 }) {
   const containerRef = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ width: 0, height: 0 })
@@ -204,9 +208,9 @@ export function MagazineCanvasEditor({
   }
 
   /**
-   * Stack every element in one neat column, keeping blocks in their current
-   * order and proportional heights. The result is staged like a manual drag,
-   * so it becomes visible to readers only after "حفظ المواضع".
+   * Stack every element in one neat column, keeping natural heights (measuring
+   * text blocks from the DOM so they fit their content) and only scaling down
+   * if the combined elements exceed the page height.
    */
   const autoArrange = () => {
     if (blocks.length === 0 || saving) return
@@ -214,26 +218,40 @@ export function MagazineCanvasEditor({
     const topPct    = 5
     const bottomPct = 95
     const marginX   = 5
-    const gapPx     = 12
+    const gapPx     = 14
     const topPx     = (topPct / 100) * CANVAS_REF_HEIGHT
     const bottomPx  = (bottomPct / 100) * CANVAS_REF_HEIGHT
-    const available = bottomPx - topPx - gapPx * (blocks.length - 1)
+    const available = bottomPx - topPx - gapPx * Math.max(0, blocks.length - 1)
+    const currentScale = size.width > 0 ? size.width / CANVAS_REF_WIDTH : 1
 
-    const weights = blocks.map((block, index) => {
+    const naturalHeights = blocks.map((block, index) => {
       const rect = overrides[block._id] ?? resolveCanvasRect(block, index)
-      return Math.max(50, rect.h)
+      if (block.kind === "text" && containerRef.current && currentScale > 0) {
+        const el = containerRef.current.querySelector<HTMLElement>(
+          `[data-canvas-text-id="${block._id}"]`
+        )
+        if (el) {
+          const measuredRefPx = Math.ceil(el.scrollHeight / currentScale) + 34
+          return clamp(measuredRefPx, 44, CANVAS_REF_HEIGHT * 0.85)
+        }
+      }
+      return Math.max(44, rect.h)
     })
-    const totalWeight = weights.reduce((sum, weight) => sum + weight, 0)
+
+    const totalNatural = naturalHeights.reduce((sum, h) => sum + h, 0)
+    const fitScale = totalNatural > available && totalNatural > 0 ? available / totalNatural : 1
 
     let cursor = topPx
     const arranged: Record<string, CanvasRect> = {}
     blocks.forEach((block, index) => {
-      const height = Math.max(40, (weights[index] / totalWeight) * available)
+      const rect = overrides[block._id] ?? resolveCanvasRect(block, index)
+      const height = Math.max(40, Math.round(naturalHeights[index] * fitScale))
+      const width = block.kind === "text" ? clamp(rect.w, 20, 90) : 90
       arranged[block._id] = {
         x:        marginX,
         y:        round((cursor / CANVAS_REF_HEIGHT) * 100),
-        w:        90,
-        h:        Math.round(height),
+        w:        width,
+        h:        height,
         z:        index + 1,
         rotation: 0,
       }
@@ -317,6 +335,8 @@ export function MagazineCanvasEditor({
         style={{
           aspectRatio:   `${CANVAS_REF_WIDTH} / ${CANVAS_REF_HEIGHT}`,
           containerType: "inline-size",
+          backgroundColor: backgroundColor || undefined,
+          color:           textColor || undefined,
         }}
       >
         {/* Reference grid so alignment is easy to judge */}
@@ -382,7 +402,8 @@ export function MagazineCanvasEditor({
             >
               <div
                 className={cn(
-                  "relative h-full w-full overflow-hidden rounded-lg border bg-card/95 shadow-sm transition-shadow",
+                  "relative h-full w-full overflow-hidden rounded-lg border shadow-sm transition-shadow",
+                  backgroundColor ? "bg-transparent" : "bg-card/95",
                   overrides[block._id]
                     ? "border-amber-400 ring-2 ring-amber-200/60"
                     : "border-border/70 group-hover:border-primary/50"
@@ -397,7 +418,9 @@ export function MagazineCanvasEditor({
                   )}
                 </div>
                 <div className="h-[calc(100%-1.5rem)] w-full overflow-hidden p-1.5">
-                  {renderBlock(block)}
+                  <div data-canvas-text-id={block.kind === "text" ? block._id : undefined} className="w-full">
+                    {renderBlock(block)}
+                  </div>
                 </div>
               </div>
             </Rnd>

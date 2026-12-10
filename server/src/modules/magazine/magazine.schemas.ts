@@ -54,7 +54,7 @@ const widthSchema = z.coerce.number().int().min(25).max(100);
 
 export const createTextBlockSchema = z.object({
   title:     z.string().trim().max(200).optional(),
-  content:   z.string().trim().max(5000).min(1, "المحتوى مطلوب"),
+  content:   z.string().max(5000).refine((v) => v.trim().length > 0, "المحتوى مطلوب"),
   align:     blockAlignSchema.optional(),
   fontSize:  fontSizeSchema.optional(),
   textStyle: blockTextStyleSchema.optional(),
@@ -90,7 +90,7 @@ export const updateBlockOrderSchema = z.object({
 
 export const updateTextBlockSchema = z.object({
   title:     z.string().trim().max(200).nullable().optional(),
-  content:   z.string().trim().max(5000).min(1).optional(),
+  content:   z.string().max(5000).refine((v) => v.trim().length > 0, "المحتوى مطلوب").optional(),
   align:     blockAlignSchema.optional(),
   fontSize:  fontSizeSchema.optional(),
   textStyle: blockTextStyleSchema.optional(),
