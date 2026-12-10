@@ -15,9 +15,10 @@ import {
   ApiUser,
   resolveId,
 } from "@/shared/types/api"
-import { LogOut, ShoppingBag } from "lucide-react"
+import { LogOut, ShoppingBag, Mail, Phone, GraduationCap, User as UserIcon } from "lucide-react"
 import Link from "next/link"
 import { ProfileHeroCard } from "@/features/store/components/profile-hero-card"
+import { StudentBioEditor } from "@/features/student/components/student-bio-editor"
 
 export default async function StudentProfilePage() {
   const [profile, groupsResponse, notificationsResponse, scoresResponse] = await Promise.all([
@@ -62,9 +63,12 @@ export default async function StudentProfilePage() {
         <ProfileHeroCard
           name={profile?.name ?? ""}
           subtitle={firstGroup?.name}
+          bio={(profile as any)?.bio ?? null}
           activeTheme={(profile as any)?.activeTheme ?? null}
           activeAnimation={(profile as any)?.activeAnimation ?? null}
         />
+
+        <StudentBioEditor initialBio={(profile as any)?.bio ?? null} />
 
         <Link
           href="/student/store"
@@ -127,23 +131,35 @@ export default async function StudentProfilePage() {
           <h3 className="mb-4 text-sm font-bold">بيانات الحساب</h3>
 
           <div className="space-y-2 text-sm">
-            <div className="flex justify-between border-b border-border/40 py-2">
-              <span className="text-muted-foreground">الاسم</span>
+            <div className="flex items-center justify-between border-b border-border/40 py-2.5">
+              <span className="flex items-center gap-2 text-muted-foreground">
+                <UserIcon className="size-3.5 text-primary" />
+                الاسم
+              </span>
               <span className="font-medium">{profile?.name}</span>
             </div>
-            <div className="flex justify-between border-b border-border/40 py-2">
-              <span className="text-muted-foreground">البريد الإلكتروني</span>
+            <div className="flex items-center justify-between border-b border-border/40 py-2.5">
+              <span className="flex items-center gap-2 text-muted-foreground">
+                <Mail className="size-3.5 text-primary" />
+                البريد الإلكتروني
+              </span>
               <span className="text-xs font-medium">{profile?.email}</span>
             </div>
             {profile?.phone && (
-              <div className="flex justify-between border-b border-border/40 py-2">
-                <span className="text-muted-foreground">الهاتف</span>
+              <div className="flex items-center justify-between border-b border-border/40 py-2.5">
+                <span className="flex items-center gap-2 text-muted-foreground">
+                  <Phone className="size-3.5 text-primary" />
+                  الهاتف
+                </span>
                 <span className="font-medium">{profile.phone}</span>
               </div>
             )}
             {profile?.grade && (
-              <div className="flex justify-between py-2">
-                <span className="text-muted-foreground">الصف</span>
+              <div className="flex items-center justify-between py-2.5">
+                <span className="flex items-center gap-2 text-muted-foreground">
+                  <GraduationCap className="size-3.5 text-primary" />
+                  الصف
+                </span>
                 <span className="font-medium">{profile.grade}</span>
               </div>
             )}

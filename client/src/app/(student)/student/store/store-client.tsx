@@ -157,21 +157,15 @@ export function StoreClient({ initialData, studentName }: Props) {
               )}
             >
               <div>
-                {/* Preview banner */}
-                <div
-                  className={cn(
-                    "mb-3 flex h-20 items-center justify-center rounded-2xl border border-black/10 text-white shadow-inner",
-                    item.kind === "theme"
-                      ? `bg-gradient-to-br ${item.preview}`
-                      : "bg-gradient-to-br from-slate-800 to-slate-900"
-                  )}
-                >
-                  {item.kind === "theme" ? (
-                    <Palette className="size-7 opacity-85" />
-                  ) : (
-                    <Sparkles className="size-7 text-amber-300 animate-pulse" />
-                  )}
-                </div>
+                {/* Live mini ProfileHeroCard preview */}
+                <ProfileHeroCard
+                  compact
+                  name={studentName}
+                  subtitle={item.kind === "theme" ? "معاينة الثيم" : "معاينة الحركة"}
+                  activeTheme={item.kind === "theme" ? item.id : (data.activeTheme ?? "theme-starry-night")}
+                  activeAnimation={item.kind === "animation" ? item.id : data.activeAnimation}
+                  className="mb-3"
+                />
 
                 <div className="flex items-start justify-between gap-2">
                   <div>

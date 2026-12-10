@@ -3,7 +3,7 @@ import { redirect } from "next/navigation"
 import { ArrowRight, Trophy } from "lucide-react"
 import { getSessionData } from "@/shared/lib/session"
 import { BASE_API_URL, HEADERS } from "@/shared/constant/api.constant"
-import { getAuthHeader } from "@/shared/lib/auth-header"
+import { getNextAuthToken } from "@/shared/lib/utils/auth.utils"
 import { ProfileHeroCard } from "@/features/store/components/profile-hero-card"
 import type { ApiResponse } from "@/shared/types/api"
 
@@ -12,6 +12,7 @@ interface PublicProfileResponse {
     _id:              string
     name:             string
     grade?:           string
+    bio?:             string | null
     activeTheme?:     string | null
     activeAnimation?: string | null
   }
@@ -23,13 +24,15 @@ interface PublicProfileResponse {
 
 async function fetchPublicProfile(userId: string): Promise<PublicProfileResponse | null> {
   try {
-    const authHeader = await getAuthHeader()
+    const token = await getNextAuthToken()
+    if (!token?.token) return null
     const res = await fetch(`${BASE_API_URL}/api/store/profile/${userId}`, {
-      headers: { ...HEADERS.JsonBody, ...authHeader },
+      headers: { ...HEADERS.JsonBody, ...HEADERS.authorize(token.token) },
       cache: "no-store",
     })
     if (!res.ok) return null
     const json: ApiResponse<PublicProfileResponse> = await res.json()
+    if (!json.success) return null
     return json.data ?? null
   } catch {
     return null
@@ -69,6 +72,7 @@ export default async function PublicStudentProfilePage({
             <ProfileHeroCard
               name={data.student.name}
               subtitle={data.student.grade || "طالب في المنصة"}
+              bio={data.student.bio ?? null}
               activeTheme={data.student.activeTheme}
               activeAnimation={data.student.activeAnimation}
             />

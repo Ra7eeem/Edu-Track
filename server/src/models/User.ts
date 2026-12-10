@@ -14,6 +14,7 @@ export interface IUser extends Document {
   avatarUrl?: string;
   phone?: string;
   grade?: Grade;
+  bio?: string | null;
   isActive: boolean;
   spentCoins: number;
   ownedShopItems: string[];
@@ -66,6 +67,12 @@ const userSchema = new Schema<IUser>(
       // GRADE_13 represents خريجو الطلائع — university students who have graduated from school
       type: String,
       enum: [...Object.values(Grade), null],
+      default: null,
+    },
+    bio: {
+      type: String,
+      trim: true,
+      maxlength: [160, "الوصف لا يتجاوز 160 حرفاً"],
       default: null,
     },
     isActive: {

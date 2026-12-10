@@ -117,7 +117,7 @@ export async function getPublicStudentProfile(targetUserId: string) {
 
   const [user, scores] = await Promise.all([
     User.findById(targetUserId)
-      .select("name avatarUrl grade role activeTheme activeAnimation ownedShopItems")
+      .select("name avatarUrl grade bio role activeTheme activeAnimation ownedShopItems")
       .lean(),
     StudentScore.find({ student: targetUserId })
       .populate("group", "name")

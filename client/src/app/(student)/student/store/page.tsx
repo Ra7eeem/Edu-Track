@@ -1,7 +1,7 @@
 import { TopBar } from "@/shared/components/layout/topbar"
 import { getSessionData } from "@/shared/lib/session"
 import { BASE_API_URL, HEADERS } from "@/shared/constant/api.constant"
-import { getAuthHeader } from "@/shared/lib/auth-header"
+import { getNextAuthToken } from "@/shared/lib/utils/auth.utils"
 import { getNotificationsApi } from "@/features/student/apis/student.api"
 import { toPaginatedArray } from "@/shared/lib/api-helpers"
 import { StoreClient } from "./store-client"
@@ -10,13 +10,15 @@ import type { ApiResponse } from "@/shared/types/api"
 
 async function getStoreOverviewApi(): Promise<StoreOverview | null> {
   try {
-    const authHeader = await getAuthHeader()
+    const token = await getNextAuthToken()
+    if (!token?.token) return null
     const res = await fetch(`${BASE_API_URL}/api/store`, {
-      headers: { ...HEADERS.JsonBody, ...authHeader },
+      headers: { ...HEADERS.JsonBody, ...HEADERS.authorize(token.token) },
       cache: "no-store",
     })
     if (!res.ok) return null
     const json: ApiResponse<StoreOverview> = await res.json()
+    if (!json.success) return null
     return json.data ?? null
   } catch {
     return null

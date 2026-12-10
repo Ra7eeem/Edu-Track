@@ -51,6 +51,14 @@ export const SHOP_CATALOG: ShopCatalogItem[] = [
     price: 20,
     preview: "from-rose-700 via-pink-800 to-rose-950",
   },
+  {
+    id: "theme-ocean-sky",
+    kind: "theme",
+    name: "المحيط الهادئ",
+    description: "تدرج فيروزي وأزرق عميق يمنح ملفك هدوءاً وفخامة",
+    price: 25,
+    preview: "from-cyan-700 via-teal-800 to-slate-950",
+  },
 
   // ── Animations ────────────────────────────────────────────
   {
@@ -84,6 +92,14 @@ export const SHOP_CATALOG: ShopCatalogItem[] = [
     description: "لمسات احتفالية متحركة تزين ملفك أمام الجميع",
     price: 35,
     preview: "confetti-aura",
+  },
+  {
+    id: "anim-neon-orbit",
+    kind: "animation",
+    name: "مدار النور",
+    description: "حلقة ضوئية دوّارة تحيط بصورتك بأسلوب احترافي",
+    price: 30,
+    preview: "neon-orbit",
   },
 ];
 
