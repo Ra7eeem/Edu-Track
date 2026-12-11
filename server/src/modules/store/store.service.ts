@@ -116,8 +116,9 @@ export async function getPublicStudentProfile(targetUserId: string) {
   }
 
   const { Team } = await import("../../models/Team");
+  const { GroupMembership } = await import("../../models/GroupMembership");
 
-  const [user, scores, team] = await Promise.all([
+  const [user, scores, team, membership] = await Promise.all([
     User.findById(targetUserId)
       .select("name avatarUrl grade bio role activeTheme activeAnimation ownedShopItems spentCoins")
       .lean(),
@@ -127,6 +128,9 @@ export async function getPublicStudentProfile(targetUserId: string) {
     Team.findOne({ members: targetUserId, isActive: true })
       .select("name")
       .lean(),
+    GroupMembership.findOne({ student: targetUserId, isActive: { $ne: false } })
+      .populate("group", "name")
+      .lean(),
   ]);
 
   if (!user) throw ApiError.notFound("المستخدم غير موجود");
@@ -135,6 +139,10 @@ export async function getPublicStudentProfile(targetUserId: string) {
   const balance = Math.max(0, totalScore - ((user as any).spentCoins ?? 0));
   const currentStreak = scores.reduce((max, s) => Math.max(max, (s as any).currentStreak ?? 0), 0);
   const longestStreak = scores.reduce((max, s) => Math.max(max, (s as any).longestStreak ?? 0), 0);
+  const groupName =
+    (membership?.group as any)?.name ??
+    (scores[0]?.group as any)?.name ??
+    null;
 
   let rank: number | null = null;
   const primaryScore = scores[0];
@@ -161,6 +169,7 @@ export async function getPublicStudentProfile(targetUserId: string) {
     totalScore,
     balance,
     rank,
+    groupName,
     teamName: team?.name ?? null,
     currentStreak,
     longestStreak,

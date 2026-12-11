@@ -6,7 +6,7 @@ import { BASE_API_URL, HEADERS } from "@/shared/constant/api.constant"
 import { getNextAuthToken } from "@/shared/lib/utils/auth.utils"
 import { ProfileHeroCard } from "@/features/store/components/profile-hero-card"
 import { ProfileBackgroundShell } from "@/features/store/components/profile-background-shell"
-import type { ApiResponse } from "@/shared/types/api"
+import { Grade, GRADE_LABELS, type ApiResponse } from "@/shared/types/api"
 
 interface PublicProfileResponse {
   student: {
@@ -20,6 +20,7 @@ interface PublicProfileResponse {
   totalScore:    number
   balance:       number
   rank:          number | null
+  groupName:     string | null
   teamName:      string | null
   currentStreak: number
   longestStreak: number
@@ -79,7 +80,14 @@ export default async function PublicStudentProfilePage({
           <>
             <ProfileHeroCard
               name={data.student.name}
-              subtitle={data.student.grade || "طالب في المنصة"}
+              subtitle={
+                [
+                  data.groupName,
+                  data.student.grade ? (GRADE_LABELS[data.student.grade as Grade] ?? data.student.grade) : null,
+                ]
+                  .filter(Boolean)
+                  .join(" • ") || "طالب في المنصة"
+              }
               bio={data.student.bio ?? null}
               activeTheme={data.student.activeTheme}
               activeAnimation={data.student.activeAnimation}

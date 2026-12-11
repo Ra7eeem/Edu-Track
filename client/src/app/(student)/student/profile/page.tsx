@@ -14,6 +14,8 @@ import {
   ApiGroup,
   ApiNotification,
   ApiUser,
+  Grade,
+  GRADE_LABELS,
   resolveId,
 } from "@/shared/types/api"
 import { LogOut, ShoppingBag, Mail, Phone, GraduationCap, User as UserIcon, Eye, Trophy, Coins, Users } from "lucide-react"
@@ -200,13 +202,24 @@ export default async function StudentProfilePage() {
                 <span className="font-medium">{profile.phone}</span>
               </div>
             )}
+            {firstGroup?.name && (
+              <div className="flex items-center justify-between border-b border-border/40 py-2.5">
+                <span className="flex items-center gap-2 text-muted-foreground">
+                  <Users className="size-3.5 text-primary" />
+                  المجموعة
+                </span>
+                <span className="font-medium">{firstGroup.name}</span>
+              </div>
+            )}
             {profile?.grade && (
               <div className="flex items-center justify-between py-2.5">
                 <span className="flex items-center gap-2 text-muted-foreground">
                   <GraduationCap className="size-3.5 text-primary" />
-                  الصف
+                  الصف الدراسي
                 </span>
-                <span className="font-medium">{profile.grade}</span>
+                <span className="font-medium">
+                  {GRADE_LABELS[profile.grade as Grade] ?? profile.grade}
+                </span>
               </div>
             )}
           </div>

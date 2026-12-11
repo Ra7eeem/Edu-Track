@@ -1,6 +1,6 @@
 "use client"
 
-import { ApiUser, resolveId } from "@/shared/types/api"
+import { ApiUser, Grade, GRADE_LABELS, resolveId } from "@/shared/types/api"
 import { cn } from "@/shared/lib/tailwind-cn"
 import Link from "next/link"
 import {
@@ -132,7 +132,7 @@ export function StudentHighlightsScroll({
                   {isMe && <span className="text-xs text-primary font-normal me-1"> (أنت)</span>}
                 </p>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  {student?.grade || "دفعة المتفوقين"}
+                  {student?.grade ? (GRADE_LABELS[student.grade as Grade] ?? student.grade) : "دفعة المتفوقين"}
                 </p>
               </div>
 

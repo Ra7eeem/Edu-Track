@@ -8,6 +8,8 @@ import { cn } from "@/shared/lib/tailwind-cn"
 import { THEME_STYLES } from "@/features/store/store-styles"
 import { ProfileBackgroundEffects } from "@/features/store/components/profile-background-shell"
 import {
+  Grade,
+  GRADE_LABELS,
   resolveId,
   type ApiPost,
   type ApiRankingEntry,
@@ -15,7 +17,7 @@ import {
   type ApiGroup,
   type PaginatedResponse,
 } from "@/shared/types/api"
-import { Users, Search, ArrowLeft, Trophy, Flame } from "lucide-react"
+import { Users, Search, ArrowLeft, Trophy, Flame, Sparkles, Crown } from "lucide-react"
 import { useState } from "react"
 import Link from "next/link"
 
@@ -26,7 +28,154 @@ interface StudentGroupClientProps {
   unreadCount?: number
 }
 
+type FriendFilter = "all" | "streak" | "styled"
 const MEDALS = ["🥇", "🥈", "🥉"]
+
+function FriendCard({
+  entry,
+  idx,
+  isMe,
+  featured = false,
+}: {
+  entry:     ApiRankingEntry
+  idx:       number
+  isMe:      boolean
+  featured?: boolean
+}) {
+  const sid = resolveId(entry.student)
+  const theme = entry.student.activeTheme ? THEME_STYLES[entry.student.activeTheme] : null
+  const anim = entry.student.activeAnimation ?? null
+  const isOrbit = anim === "anim-neon-orbit"
+  const isPulse = anim === "anim-golden-pulse"
+
+  return (
+    <Link
+      href={`/profile/${sid}`}
+      style={{ animationDelay: `${Math.min(idx * 45, 360)}ms` }}
+      className={cn(
+        "group relative flex flex-col items-center justify-between overflow-hidden rounded-3xl border p-5 text-center shadow-sm",
+        "animate-in fade-in slide-in-from-bottom-2 duration-300 fill-mode-both",
+        "transition-all hover:-translate-y-1.5 hover:shadow-xl",
+        theme ? theme.cardClass : "border-border/60 bg-card hover:border-primary/40",
+        featured && !theme && "border-amber-300/60 bg-gradient-to-b from-amber-500/10 via-card to-card",
+        isPulse && "ring-2 ring-amber-400/65"
+      )}
+    >
+      <ProfileBackgroundEffects activeAnimation={anim} />
+
+      {/* Top rank & streak row */}
+      <div className="relative flex w-full items-center justify-between gap-2">
+        <span
+          className={cn(
+            "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold",
+            theme
+              ? theme.badgeClass
+              : entry.rank <= 3
+                ? "bg-amber-500/15 text-amber-600 dark:text-amber-400"
+                : "bg-muted text-muted-foreground"
+          )}
+        >
+          {entry.rank === 1 && <Crown className="size-3 text-amber-400" />}
+          {entry.rank <= 3 ? MEDALS[entry.rank - 1] : `#${entry.rank}`}
+        </span>
+
+        {(entry.currentStreak ?? 0) >= 2 ? (
+          <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-500 dark:text-amber-300">
+            <Flame className="size-3" />
+            {entry.currentStreak}
+          </span>
+        ) : theme || anim ? (
+          <span
+            className={cn(
+              "inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[10px] font-semibold",
+              theme ? theme.badgeClass : "bg-primary/10 text-primary"
+            )}
+          >
+            <Sparkles className="size-2.5" />
+            مميز
+          </span>
+        ) : (
+          <span />
+        )}
+      </div>
+
+      {/* Centered Avatar */}
+      <div className="relative my-3 inline-grid place-items-center">
+        {isOrbit && (
+          <span
+            aria-hidden
+            className="absolute -inset-1.5 rounded-3xl bg-gradient-to-tr from-amber-400 via-emerald-400 to-sky-400 opacity-90 blur-[1px] animate-spin"
+            style={{ animationDuration: "4s" }}
+          />
+        )}
+        <span
+          className={cn(
+            "relative grid size-16 place-items-center rounded-2xl text-2xl font-extrabold shadow-md transition-transform group-hover:scale-105",
+            theme
+              ? "bg-white/20 text-white ring-2 ring-white/45 backdrop-blur-xs"
+              : "bg-gradient-to-br from-primary/20 to-primary/10 text-primary ring-1 ring-primary/25",
+            isPulse && "animate-pulse ring-4 ring-amber-400/80"
+          )}
+        >
+          {entry.student.name[0]}
+        </span>
+      </div>
+
+      {/* Name + Bio */}
+      <div className="relative w-full min-w-0 space-y-1">
+        <p className="truncate font-display text-sm sm:text-base font-bold">
+          {entry.student.name}
+          {isMe && (
+            <span
+              className={cn(
+                "ms-1.5 text-[10px] font-semibold",
+                theme ? "opacity-80" : "text-primary"
+              )}
+            >
+              (أنت)
+            </span>
+          )}
+        </p>
+
+        <p
+          className={cn(
+            "line-clamp-2 min-h-[2rem] text-[11px] leading-relaxed",
+            theme ? "opacity-85" : "text-muted-foreground"
+          )}
+        >
+          {entry.student.bio
+            ? `“${entry.student.bio}”`
+            : entry.student.grade
+              ? (GRADE_LABELS[entry.student.grade as Grade] ?? entry.student.grade)
+              : "طالب مجتهد في المجموعة"}
+        </p>
+      </div>
+
+      {/* Footer points + Visit */}
+      <div
+        className={cn(
+          "relative mt-3 flex w-full items-center justify-between border-t pt-2.5 text-xs",
+          theme ? "border-white/15" : "border-border/50"
+        )}
+      >
+        <span className="inline-flex items-center gap-1 font-bold">
+          <Trophy className="size-3.5 text-amber-400" />
+          {entry.score} نقطة
+        </span>
+
+        <span
+          className={cn(
+            "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold transition-transform group-hover:-translate-x-1",
+            theme ? theme.badgeClass : "bg-primary/10 text-primary"
+          )}
+        >
+          الحساب
+          <ArrowLeft className="size-3" />
+        </span>
+      </div>
+    </Link>
+  )
+}
 
 export function StudentGroupClient({
   initialUser,
@@ -34,6 +183,7 @@ export function StudentGroupClient({
   unreadCount = 0,
 }: StudentGroupClientProps) {
   const [friendSearch, setFriendSearch] = useState("")
+  const [filter, setFilter] = useState<FriendFilter>("all")
 
   const { data: me } = useStudentMe({ initialData: initialUser ?? undefined })
   const { data: groupsRaw, isLoading: gLoading } = useStudentGroups({
@@ -101,11 +251,19 @@ export function StudentGroupClient({
   }
 
   const groupName = (firstGroup as { name?: string } | null)?.name
-  const filteredFriends = ranking.filter(
-    (entry) =>
+  const filteredFriends = ranking.filter((entry) => {
+    const matchesSearch =
       !friendSearch.trim() ||
       entry.student.name.toLowerCase().includes(friendSearch.trim().toLowerCase())
-  )
+    if (!matchesSearch) return false
+    if (filter === "streak") return (entry.currentStreak ?? 0) >= 2
+    if (filter === "styled") return Boolean(entry.student.activeTheme || entry.student.activeAnimation)
+    return true
+  })
+
+  const showSpotlight = !friendSearch.trim() && filter === "all" && ranking.length >= 3
+  const top3 = showSpotlight ? ranking.slice(0, 3) : []
+  const restFriends = showSpotlight ? filteredFriends.slice(3) : filteredFriends
 
   return (
     <div className="flex flex-col">
@@ -120,9 +278,9 @@ export function StudentGroupClient({
         profileHref="/student/profile"
       />
 
-      <div className="mx-auto w-full max-w-4xl p-4 sm:p-6 space-y-5">
-        {/* Header banner */}
-        <div className="relative overflow-hidden rounded-3xl border border-primary/30 bg-gradient-to-br from-primary/15 via-card to-accent/10 p-5 shadow-sm">
+      <div className="mx-auto w-full max-w-5xl p-4 sm:p-6 space-y-6">
+        {/* Header banner + search + filter pills */}
+        <div className="relative overflow-hidden rounded-3xl border border-primary/30 bg-gradient-to-br from-primary/15 via-card to-accent/10 p-5 shadow-sm space-y-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-3">
               <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-primary/15 text-primary">
@@ -133,7 +291,7 @@ export function StudentGroupClient({
                   أصدقاؤك في {groupName || "المجموعة"}
                 </h2>
                 <p className="text-xs text-muted-foreground">
-                  {filteredFriends.length} صديق • اضغط على أي بطاقة لفتح الحساب ومشاهدة المظهر
+                  {ranking.length} صديق • استكشف ملفات أصدقائك ومظاهرهم
                 </p>
               </div>
             </div>
@@ -145,19 +303,41 @@ export function StudentGroupClient({
                 value={friendSearch}
                 onChange={(e) => setFriendSearch(e.target.value)}
                 placeholder="ابحث عن صديق..."
-                className="flex h-10 w-full rounded-2xl border border-input bg-background/80 ps-10 pe-4 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                className="flex h-10 w-full rounded-2xl border border-input bg-background/85 ps-10 pe-4 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
               />
             </div>
           </div>
+
+          <div className="flex flex-wrap gap-2">
+            {[
+              { id: "all" as const,    label: `الكل (${ranking.length})` },
+              { id: "streak" as const, label: "أصحاب الاستريك 🔥" },
+              { id: "styled" as const, label: "مظاهر مميزة ✨" },
+            ].map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => setFilter(f.id)}
+                className={cn(
+                  "rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all",
+                  filter === f.id
+                    ? "border-primary bg-primary text-primary-foreground shadow-xs"
+                    : "border-border/70 bg-background/70 text-muted-foreground hover:bg-muted"
+                )}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
         </div>
 
-        {/* Friends Grid */}
+        {/* Loading skeleton */}
         {rLoading ? (
-          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {Array.from({ length: 6 }).map((_, i) => (
               <div
                 key={i}
-                className="h-36 animate-pulse rounded-3xl border border-border/60 bg-muted"
+                className="h-56 animate-pulse rounded-3xl border border-border/60 bg-muted"
               />
             ))}
           </div>
@@ -169,142 +349,49 @@ export function StudentGroupClient({
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-            {filteredFriends.map((entry: ApiRankingEntry, idx: number) => {
-              const sid = resolveId(entry.student)
-              const isMe = !!myId && sid === myId
-              const theme = entry.student.activeTheme
-                ? THEME_STYLES[entry.student.activeTheme]
-                : null
-              const anim = entry.student.activeAnimation ?? null
-              const isOrbit = anim === "anim-neon-orbit"
-              const isPulse = anim === "anim-golden-pulse"
+          <div className="space-y-6">
+            {/* Spotlight Top 3 */}
+            {showSpotlight && (
+              <section className="space-y-3">
+                <h3 className="flex items-center gap-1.5 px-1 text-xs font-bold text-amber-600 dark:text-amber-400">
+                  <Crown className="size-4" />
+                  نجوم المجموعة
+                </h3>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                  {top3.map((entry, idx) => (
+                    <FriendCard
+                      key={resolveId(entry.student)}
+                      entry={entry}
+                      idx={idx}
+                      isMe={!!myId && resolveId(entry.student) === myId}
+                      featured
+                    />
+                  ))}
+                </div>
+              </section>
+            )}
 
-              return (
-                <Link
-                  key={sid}
-                  href={`/profile/${sid}`}
-                  style={{ animationDelay: `${Math.min(idx * 45, 360)}ms` }}
-                  className={cn(
-                    "group relative flex flex-col justify-between overflow-hidden rounded-3xl border p-4 shadow-sm",
-                    "animate-in fade-in slide-in-from-bottom-2 duration-300 fill-mode-both",
-                    "transition-all hover:-translate-y-1 hover:shadow-lg",
-                    theme
-                      ? theme.cardClass
-                      : "border-border/60 bg-card hover:border-primary/40",
-                    isPulse && "ring-2 ring-amber-400/60"
-                  )}
-                >
-                  <ProfileBackgroundEffects activeAnimation={anim} />
-
-                  <div className="relative flex items-start gap-3.5">
-                    {/* Avatar */}
-                    <div className="relative inline-grid shrink-0 place-items-center">
-                      {isOrbit && (
-                        <span
-                          aria-hidden
-                          className="absolute -inset-1 rounded-2xl bg-gradient-to-tr from-amber-400 via-emerald-400 to-sky-400 opacity-90 blur-[1px] animate-spin"
-                          style={{ animationDuration: "4s" }}
-                        />
-                      )}
-                      <span
-                        className={cn(
-                          "relative grid size-12 place-items-center rounded-2xl text-base font-extrabold shadow-sm",
-                          theme
-                            ? "bg-white/20 text-white ring-1 ring-white/40 backdrop-blur-xs"
-                            : "bg-primary/15 text-primary",
-                          isPulse && "animate-pulse ring-2 ring-amber-400"
-                        )}
-                      >
-                        {entry.student.name[0]}
-                      </span>
-                    </div>
-
-                    {/* Name + Bio + Badges */}
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="truncate font-display text-sm sm:text-base font-bold">
-                          {entry.student.name}
-                          {isMe && (
-                            <span
-                              className={cn(
-                                "ms-1.5 text-[10px] font-semibold",
-                                theme ? "opacity-80" : "text-primary"
-                              )}
-                            >
-                              (أنت)
-                            </span>
-                          )}
-                        </p>
-                        <span
-                          className={cn(
-                            "shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold",
-                            theme
-                              ? theme.badgeClass
-                              : entry.rank <= 3
-                                ? "bg-amber-500/15 text-amber-600 dark:text-amber-400"
-                                : "bg-muted text-muted-foreground"
-                          )}
-                        >
-                          {entry.rank <= 3 ? MEDALS[entry.rank - 1] : `#${entry.rank}`}
-                        </span>
-                      </div>
-
-                      {entry.student.bio ? (
-                        <p
-                          className={cn(
-                            "mt-1 line-clamp-1 text-xs",
-                            theme ? "opacity-85" : "text-muted-foreground"
-                          )}
-                        >
-                          “{entry.student.bio}”
-                        </p>
-                      ) : (
-                        <p
-                          className={cn(
-                            "mt-1 text-[11px]",
-                            theme ? "opacity-70" : "text-muted-foreground"
-                          )}
-                        >
-                          {entry.student.grade || "عضو في المجموعة"}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Footer stats + View Profile */}
-                  <div
-                    className={cn(
-                      "relative mt-4 flex items-center justify-between border-t pt-2.5 text-xs",
-                      theme ? "border-white/15" : "border-border/50"
-                    )}
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <span className="inline-flex items-center gap-1 font-bold">
-                        <Trophy className="size-3.5 text-amber-400" />
-                        {entry.score} نقطة
-                      </span>
-                      {(entry.currentStreak ?? 0) >= 2 && (
-                        <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-300">
-                          <Flame className="size-3 text-amber-400" />
-                          {entry.currentStreak}
-                        </span>
-                      )}
-                    </div>
-
-                    <span
-                      className={cn(
-                        "inline-flex items-center gap-1 text-[11px] font-bold transition-transform group-hover:-translate-x-1",
-                        theme ? "text-amber-200" : "text-primary"
-                      )}
-                    >
-                      عرض الحساب
-                      <ArrowLeft className="size-3.5" />
-                    </span>
-                  </div>
-                </Link>
-              )
-            })}
+            {/* Remaining / Filtered Friends Grid */}
+            {restFriends.length > 0 && (
+              <section className="space-y-3">
+                {showSpotlight && (
+                  <h3 className="flex items-center gap-1.5 px-1 text-xs font-bold text-muted-foreground">
+                    <Users className="size-3.5" />
+                    باقي الأصدقاء ({restFriends.length})
+                  </h3>
+                )}
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {restFriends.map((entry, idx) => (
+                    <FriendCard
+                      key={resolveId(entry.student)}
+                      entry={entry}
+                      idx={idx}
+                      isMe={!!myId && resolveId(entry.student) === myId}
+                    />
+                  ))}
+                </div>
+              </section>
+            )}
           </div>
         )}
       </div>

@@ -25,7 +25,8 @@ export function ThemeToggle({ className, showLabel = false }: ThemeToggleProps) 
     return (
       <div
         className={cn(
-          "h-10 px-3.5 border border-border rounded flex items-center gap-2 text-sm text-muted-foreground",
+          "border border-border rounded flex items-center justify-center text-sm text-muted-foreground",
+          showLabel ? "h-10 px-3.5 gap-2" : "size-9",
           className
         )}
       >
@@ -42,9 +43,11 @@ export function ThemeToggle({ className, showLabel = false }: ThemeToggleProps) 
     <button
       onClick={() => setTheme(isDark ? "light" : "dark")}
       aria-label={isDark ? "التبديل إلى الوضع الفاتح" : "التبديل إلى الوضع الداكن"}
+      title={themeName}
       className={cn(
-        "h-10 px-3.5 inline-flex items-center gap-2 border border-border rounded bg-transparent",
+        "inline-flex items-center justify-center border border-border rounded bg-transparent",
         "text-foreground text-sm font-medium hover:bg-muted transition-colors cursor-pointer",
+        showLabel ? "h-10 px-3.5 gap-2" : "size-9",
         className
       )}
     >
@@ -53,12 +56,10 @@ export function ThemeToggle({ className, showLabel = false }: ThemeToggleProps) 
       ) : (
         <Sun className="size-4 text-accent" />
       )}
-      {showLabel ? (
+      {showLabel && (
         <span>
           الوضع: <span className="font-semibold text-accent">{themeName}</span>
         </span>
-      ) : (
-        <span className="text-xs">{themeName}</span>
       )}
     </button>
   )
