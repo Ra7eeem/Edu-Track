@@ -31,9 +31,9 @@ const teacherItems = [
 const studentItems = [
   { label: "الرئيسية",    href: "/student/dashboard",    icon: LayoutDashboard },
   { label: "الدروس",      href: "/student/courses",      icon: Video           },
-  { label: "مجموعتي", href: "/student/group",          icon: BookOpen        },
-  { label: "المجلة",  href: "/student/magazine",       icon: Newspaper       },
-  { label: "الواجبات", href: "/student/assignments",   icon: ClipboardList   },
+  { label: "أصدقاؤك",    href: "/student/group",        icon: Users           },
+  { label: "المجلة",     href: "/student/magazine",       icon: Newspaper       },
+  { label: "الامتحانات",  href: "/student/exams",          icon: ClipboardList   },
   { label: "الترتيب", href: "/student/ranking",        icon: Trophy          },
   { label: "المتجر",  href: "/student/store",          icon: ShoppingBag     },
 ]

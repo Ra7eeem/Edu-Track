@@ -210,7 +210,7 @@ export default async function StudentDashboard() {
               className="relative mt-4 bg-[var(--goldOnG,#E3B84F)] text-[var(--onG,#0E1B19)] border-0 font-bold hover:brightness-110"
               asChild
             >
-              <Link href="/student/group">فتح المجموعة</Link>
+              <Link href="/student/group">أصدقاؤك في المجموعة</Link>
             </Button>
           </div>
         )}

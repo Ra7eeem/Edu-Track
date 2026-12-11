@@ -17,10 +17,10 @@ export async function getGroupRanking(groupId: string, req: Request) {
   // Get all continuous scores and active group memberships in parallel
   const [scores, memberships] = await Promise.all([
     StudentScore.find({ group: groupId })
-      .populate("student", "name email avatarUrl grade")
+      .populate("student", "name email avatarUrl grade bio activeTheme activeAnimation")
       .lean(),
     GroupMembership.find({ group: groupId, isActive: { $ne: false } })
-      .populate("student", "name email avatarUrl grade")
+      .populate("student", "name email avatarUrl grade bio activeTheme activeAnimation")
       .lean(),
   ]);
 

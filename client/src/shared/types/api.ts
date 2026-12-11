@@ -181,7 +181,11 @@ export interface ApiRankingEntry {
   bonusPoints:    number
   currentStreak?: number
   longestStreak?: number
-  student:        Pick<ApiUser, "id" | "_id" | "name" | "email" | "avatarUrl" | "grade">
+  student:        Pick<ApiUser, "id" | "_id" | "name" | "email" | "avatarUrl" | "grade"> & {
+    bio?:             string | null
+    activeTheme?:     string | null
+    activeAnimation?: string | null
+  }
 }
 
 export interface ApiPost {
