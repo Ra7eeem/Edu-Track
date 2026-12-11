@@ -16,6 +16,11 @@ interface PublicProfileResponse {
     bio?:             string | null
     activeTheme?:     string | null
     activeAnimation?: string | null
+    socialLinks?: {
+      facebook?:  string | null
+      youtube?:   string | null
+      instagram?: string | null
+    } | null
   }
   totalScore:    number
   balance:       number
@@ -91,6 +96,7 @@ export default async function PublicStudentProfilePage({
               bio={data.student.bio ?? null}
               activeTheme={data.student.activeTheme}
               activeAnimation={data.student.activeAnimation}
+              socialLinks={data.student.socialLinks ?? null}
             />
 
             <div className="grid grid-cols-3 gap-3">

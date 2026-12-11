@@ -22,6 +22,14 @@ export async function updateMyProfile(
   dto: UpdateStudentProfileDto,
   avatarFilename?: string
 ) {
+  if (dto.socialLinks !== undefined) {
+    const existing = await User.findById(studentId).select("ownedShopItems").lean();
+    if (!existing) throw ApiError.notFound("المستخدم غير موجود");
+    if (!(existing.ownedShopItems ?? []).includes("feat-social-links")) {
+      throw ApiError.forbidden("يجب شراء ميزة روابط التواصل الاجتماعي من المتجر أولاً");
+    }
+  }
+
   const update: Record<string, unknown> = { ...dto };
   if (avatarFilename) update.avatarUrl = getFileUrl(avatarFilename);
 

@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { Coins, Palette, Sparkles, Check, ShoppingBag, Loader2 } from "lucide-react"
+import { Coins, Palette, Sparkles, Check, ShoppingBag, Loader2, Link2, Facebook, Youtube, Instagram } from "lucide-react"
 import { clientFetch } from "@/shared/lib/api-client"
 import { Button } from "@/shared/components/ui/button"
 import { cn } from "@/shared/lib/tailwind-cn"
@@ -17,7 +17,7 @@ interface Props {
 export function StoreClient({ initialData, studentName }: Props) {
   const qc = useQueryClient()
   const [feedback, setFeedback] = useState<{ type: "ok" | "err"; text: string } | null>(null)
-  const [tab, setTab] = useState<"all" | "theme" | "animation">("all")
+  const [tab, setTab] = useState<"all" | "theme" | "animation" | "feature">("all")
 
   const { data = initialData } = useQuery({
     queryKey: ["student", "store"],
@@ -120,6 +120,7 @@ export function StoreClient({ initialData, studentName }: Props) {
           { id: "all" as const,       label: "الكل",         icon: ShoppingBag },
           { id: "theme" as const,     label: "الثيمات",      icon: Palette     },
           { id: "animation" as const, label: "الأنيميشن",    icon: Sparkles    },
+          { id: "feature" as const,   label: "ميزات الحساب", icon: Link2       },
         ].map((t) => (
           <button
             key={t.id}
@@ -157,20 +158,42 @@ export function StoreClient({ initialData, studentName }: Props) {
               )}
             >
               <div>
-                {/* Live mini ProfileHeroCard preview */}
-                <ProfileHeroCard
-                  compact
-                  name={studentName}
-                  subtitle={item.kind === "theme" ? "معاينة الثيم" : "معاينة الحركة"}
-                  activeTheme={item.kind === "theme" ? item.id : (data.activeTheme ?? "theme-starry-night")}
-                  activeAnimation={item.kind === "animation" ? item.id : data.activeAnimation}
-                  className="mb-3"
-                />
+                {item.kind === "feature" ? (
+                  <div className="mb-3 flex h-28 flex-col items-center justify-center gap-2 rounded-2xl border border-primary/30 bg-gradient-to-br from-primary/15 via-card to-accent/10 p-3">
+                    <div className="flex items-center gap-2">
+                      <span className="grid size-9 place-items-center rounded-xl bg-blue-600/20 text-blue-500">
+                        <Facebook className="size-4" />
+                      </span>
+                      <span className="grid size-9 place-items-center rounded-xl bg-rose-600/20 text-rose-500">
+                        <Youtube className="size-4" />
+                      </span>
+                      <span className="grid size-9 place-items-center rounded-xl bg-pink-600/20 text-pink-500">
+                        <Instagram className="size-4" />
+                      </span>
+                    </div>
+                    <span className="text-[11px] font-semibold text-muted-foreground">
+                      تظهر في ملفك أمام جميع الأصدقاء
+                    </span>
+                  </div>
+                ) : (
+                  <ProfileHeroCard
+                    compact
+                    name={studentName}
+                    subtitle={item.kind === "theme" ? "معاينة الثيم" : "معاينة الحركة"}
+                    activeTheme={item.kind === "theme" ? item.id : (data.activeTheme ?? "theme-starry-night")}
+                    activeAnimation={item.kind === "animation" ? item.id : data.activeAnimation}
+                    className="mb-3"
+                  />
+                )}
 
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <span className="text-[10px] font-bold text-primary">
-                      {item.kind === "theme" ? "🎨 ثيم للملف" : "✨ أنيميشن"}
+                      {item.kind === "theme"
+                        ? "🎨 ثيم للملف"
+                        : item.kind === "animation"
+                          ? "✨ أنيميشن"
+                          : "🔗 ميزة للحساب"}
                     </span>
                     <h3 className="text-sm font-bold text-foreground">{item.name}</h3>
                   </div>
@@ -186,7 +209,17 @@ export function StoreClient({ initialData, studentName }: Props) {
               </div>
 
               <div className="mt-4 pt-3 border-t border-border/40">
-                {isEquipped ? (
+                {item.kind === "feature" && isOwned ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="w-full gap-1.5 text-xs border-emerald-400/50 text-emerald-600 dark:text-emerald-400"
+                    disabled
+                  >
+                    <Check className="size-3.5" />
+                    مفعّلة في حسابك ✓
+                  </Button>
+                ) : isEquipped ? (
                   <Button
                     variant="outline"
                     size="sm"

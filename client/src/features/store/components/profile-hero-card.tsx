@@ -3,6 +3,13 @@
 import { cn } from "@/shared/lib/tailwind-cn"
 import { THEME_STYLES, ANIMATION_NAMES } from "@/features/store/store-styles"
 import { ProfileBackgroundEffects } from "@/features/store/components/profile-background-shell"
+import { Facebook, Youtube, Instagram } from "lucide-react"
+
+export interface ProfileSocialLinks {
+  facebook?:  string | null
+  youtube?:   string | null
+  instagram?: string | null
+}
 
 interface ProfileHeroCardProps {
   name:             string
@@ -10,6 +17,7 @@ interface ProfileHeroCardProps {
   bio?:             string | null
   activeTheme?:     string | null
   activeAnimation?: string | null
+  socialLinks?:     ProfileSocialLinks | null
   badgeText?:       string | null
   compact?:         boolean
   className?:       string
@@ -21,6 +29,7 @@ export function ProfileHeroCard({
   bio,
   activeTheme,
   activeAnimation,
+  socialLinks,
   badgeText,
   compact = false,
   className,
@@ -129,6 +138,44 @@ export function ProfileHeroCard({
               >
                 ✨ {ANIMATION_NAMES[activeAnimation]}
               </span>
+            )}
+          </div>
+        )}
+
+        {!compact && (socialLinks?.facebook || socialLinks?.youtube || socialLinks?.instagram) && (
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+            {socialLinks.facebook && (
+              <a
+                href={socialLinks.facebook}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-full border border-blue-400/40 bg-blue-600/20 px-3 py-1.5 text-xs font-bold text-blue-200 transition-transform hover:scale-105"
+              >
+                <Facebook className="size-3.5" />
+                فيسبوك
+              </a>
+            )}
+            {socialLinks.youtube && (
+              <a
+                href={socialLinks.youtube}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-full border border-rose-400/40 bg-rose-600/20 px-3 py-1.5 text-xs font-bold text-rose-200 transition-transform hover:scale-105"
+              >
+                <Youtube className="size-3.5" />
+                يوتيوب
+              </a>
+            )}
+            {socialLinks.instagram && (
+              <a
+                href={socialLinks.instagram}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-full border border-pink-400/40 bg-pink-600/20 px-3 py-1.5 text-xs font-bold text-pink-200 transition-transform hover:scale-105"
+              >
+                <Instagram className="size-3.5" />
+                إنستجرام
+              </a>
             )}
           </div>
         )}

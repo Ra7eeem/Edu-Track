@@ -82,6 +82,47 @@ export function ProfileBackgroundEffects({
         </>
       )}
 
+      {activeAnimation === "anim-ramadan-lanterns" && (
+        <>
+          <Moon className="absolute end-[10%] top-[8%] size-14 text-[#E3B84F]/35 fill-[#E3B84F]/20 animate-pulse" />
+          <svg
+            viewBox="0 0 64 120"
+            className="absolute start-[8%] top-0 h-28 w-14 text-[#E3B84F]/65 drop-shadow-[0_0_12px_rgba(227,184,79,0.5)] animate-pulse"
+            fill="currentColor"
+          >
+            <rect x="31" y="0" width="2" height="24" />
+            <polygon points="22,24 42,24 48,40 16,40" opacity="0.85" />
+            <rect x="18" y="40" width="28" height="42" rx="6" opacity="0.35" stroke="currentColor" strokeWidth="2.5" />
+            <circle cx="32" cy="61" r="7" opacity="0.95" />
+            <polygon points="20,82 44,82 36,96 28,96" opacity="0.85" />
+          </svg>
+          <svg
+            viewBox="0 0 64 120"
+            className="absolute end-[22%] top-0 h-24 w-12 text-[#E3B84F]/55 drop-shadow-[0_0_10px_rgba(227,184,79,0.45)] animate-pulse"
+            style={{ animationDelay: "0.8s" }}
+            fill="currentColor"
+          >
+            <rect x="31" y="0" width="2" height="18" />
+            <polygon points="22,18 42,18 48,34 16,34" opacity="0.85" />
+            <rect x="18" y="34" width="28" height="38" rx="6" opacity="0.35" stroke="currentColor" strokeWidth="2.5" />
+            <circle cx="32" cy="53" r="6" opacity="0.95" />
+            <polygon points="20,72 44,72 36,84 28,84" opacity="0.85" />
+          </svg>
+          <Sparkles className="absolute start-[24%] bottom-[16%] size-5 text-[#E3B84F]/50 animate-bounce" />
+        </>
+      )}
+
+      {activeAnimation === "anim-eid-fireworks" && (
+        <>
+          <span className="absolute start-[12%] top-[14%] size-4 rounded-full bg-amber-400/75 blur-[1px] animate-ping" style={{ animationDuration: "2.2s" }} />
+          <span className="absolute end-[14%] top-[18%] size-3.5 rounded-full bg-emerald-400/75 blur-[1px] animate-ping" style={{ animationDuration: "2.7s", animationDelay: "0.4s" }} />
+          <span className="absolute start-[24%] bottom-[20%] size-3.5 rounded-full bg-rose-400/75 blur-[1px] animate-ping" style={{ animationDuration: "2.4s", animationDelay: "0.8s" }} />
+          <span className="absolute end-[20%] bottom-[14%] size-4 rounded-full bg-sky-400/75 blur-[1px] animate-ping" style={{ animationDuration: "2.9s", animationDelay: "0.2s" }} />
+          <Sparkles className="absolute start-[18%] top-[28%] size-5 text-amber-300/70 animate-pulse" />
+          <Sparkles className="absolute end-[24%] top-[32%] size-5 text-emerald-300/70 animate-bounce" />
+        </>
+      )}
+
       {activeAnimation === "anim-shimmer-wave" && (
         <div className="absolute inset-0 -translate-x-full animate-[profile-shimmer_3.8s_infinite] bg-gradient-to-r from-transparent via-white/10 to-transparent" />
       )}

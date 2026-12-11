@@ -1,6 +1,6 @@
 export interface ShopItem {
   id:          string
-  kind:        "theme" | "animation"
+  kind:        "theme" | "animation" | "feature"
   name:        string
   description: string
   price:       number
@@ -75,16 +75,42 @@ export const THEME_STYLES: Record<string, ThemeStyleConfig> = {
     badgeClass: "bg-rose-300/20 text-rose-100 border-rose-300/40",
     label:      "الورد القرمزي",
   },
+  "theme-ramadan-lanterns": {
+    pageClass:  "bg-gradient-to-b from-[#06241B] via-[#0E3F30] to-[#141004]",
+    cardClass:  "bg-gradient-to-br from-[#0A3528] via-[#12503B] to-[#2B2007] text-[#FBF6E8] border-[#E3B84F]/65",
+    badgeClass: "bg-[#E3B84F]/20 text-[#F8DF8C] border-[#E3B84F]/45",
+    label:      "ليالي رمضان الذهبية 🌙",
+  },
+  "theme-ramadan-royal": {
+    pageClass:  "bg-gradient-to-b from-[#070B1E] via-[#111A3D] to-[#1A1306]",
+    cardClass:  "bg-gradient-to-br from-[#0B1230] via-[#172352] to-[#2B1F09] text-amber-50 border-amber-400/60",
+    badgeClass: "bg-amber-400/20 text-amber-200 border-amber-400/45",
+    label:      "هلال رمضان الملكي ✨",
+  },
+  "theme-eid-joy": {
+    pageClass:  "bg-gradient-to-b from-[#062C29] via-[#0B3E39] to-[#241B06]",
+    cardClass:  "bg-gradient-to-br from-emerald-700 via-teal-800 to-amber-900 text-amber-50 border-amber-300/65",
+    badgeClass: "bg-amber-300/20 text-amber-100 border-amber-300/45",
+    label:      "بهجة العيد المبارك 🎉",
+  },
+  "theme-eid-blossom": {
+    pageClass:  "bg-gradient-to-b from-[#2A0D1D] via-[#3D1428] to-[#261606]",
+    cardClass:  "bg-gradient-to-br from-rose-700 via-amber-800 to-amber-950 text-amber-50 border-amber-300/60",
+    badgeClass: "bg-amber-300/20 text-amber-100 border-amber-300/40",
+    label:      "فجر العيد الذهبي 🌸",
+  },
 }
 
 export const ANIMATION_NAMES: Record<string, string> = {
-  "anim-aurora-drift":   "الشفق المتحرك",
-  "anim-floating-stars": "نجوم متلألئة",
-  "anim-geometric-spin": "زخرفة هندسية دوّارة",
-  "anim-rising-sparks":  "شرارات النور الصاعدة",
-  "anim-crescent-glow":  "وهج الهلال والسكينة",
-  "anim-shimmer-wave":   "موجة البريق",
-  "anim-golden-pulse":   "الهالة الذهبية النابضة",
-  "anim-neon-orbit":     "مدار النور",
-  "anim-confetti-aura":  "هالة الاحتفال",
+  "anim-ramadan-lanterns": "فوانيس رمضان المضيئة 🏮",
+  "anim-eid-fireworks":    "ألعاب العيد الاحتفالية 🎆",
+  "anim-aurora-drift":     "الشفق المتحرك",
+  "anim-floating-stars":   "نجوم متلألئة",
+  "anim-geometric-spin":   "زخرفة هندسية دوّارة",
+  "anim-rising-sparks":    "شرارات النور الصاعدة",
+  "anim-crescent-glow":    "وهج الهلال والسكينة",
+  "anim-shimmer-wave":     "موجة البريق",
+  "anim-golden-pulse":     "الهالة الذهبية النابضة",
+  "anim-neon-orbit":       "مدار النور",
+  "anim-confetti-aura":    "هالة الاحتفال",
 }

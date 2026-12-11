@@ -49,14 +49,19 @@ export async function purchaseShopItem(studentId: string, itemId: string) {
     );
   }
 
-  const equipField = item.kind === "theme" ? "activeTheme" : "activeAnimation";
+  const updateOps: Record<string, unknown> = {
+    $inc: { spentCoins: item.price },
+    $addToSet: { ownedShopItems: itemId },
+  };
+  if (item.kind === "theme") {
+    updateOps.$set = { activeTheme: itemId };
+  } else if (item.kind === "animation") {
+    updateOps.$set = { activeAnimation: itemId };
+  }
+
   const updated = await User.findByIdAndUpdate(
     studentId,
-    {
-      $inc: { spentCoins: item.price },
-      $addToSet: { ownedShopItems: itemId },
-      $set: { [equipField]: itemId },
-    },
+    updateOps,
     { new: true }
   ).select("spentCoins ownedShopItems activeTheme activeAnimation");
 
@@ -120,7 +125,7 @@ export async function getPublicStudentProfile(targetUserId: string) {
 
   const [user, scores, team, membership] = await Promise.all([
     User.findById(targetUserId)
-      .select("name avatarUrl grade bio role activeTheme activeAnimation ownedShopItems spentCoins")
+      .select("name avatarUrl grade bio role activeTheme activeAnimation ownedShopItems spentCoins socialLinks")
       .lean(),
     StudentScore.find({ student: targetUserId })
       .populate("group", "name")
@@ -165,6 +170,9 @@ export async function getPublicStudentProfile(targetUserId: string) {
       role: user.role,
       activeTheme: (user as any).activeTheme ?? null,
       activeAnimation: (user as any).activeAnimation ?? null,
+      socialLinks: ((user as any).ownedShopItems ?? []).includes("feat-social-links")
+        ? ((user as any).socialLinks ?? null)
+        : null,
     },
     totalScore,
     balance,

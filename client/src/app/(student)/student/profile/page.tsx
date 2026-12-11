@@ -23,6 +23,7 @@ import Link from "next/link"
 import { ProfileHeroCard } from "@/features/store/components/profile-hero-card"
 import { ProfileBackgroundShell } from "@/features/store/components/profile-background-shell"
 import { StudentBioEditor } from "@/features/student/components/student-bio-editor"
+import { StudentSocialLinksEditor } from "@/features/student/components/student-social-links-editor"
 
 export default async function StudentProfilePage() {
   const [profile, groupsResponse, notificationsResponse, scoresResponse, dashboardData] = await Promise.all([
@@ -80,9 +81,15 @@ export default async function StudentProfilePage() {
           bio={(profile as any)?.bio ?? null}
           activeTheme={(profile as any)?.activeTheme ?? null}
           activeAnimation={(profile as any)?.activeAnimation ?? null}
+          socialLinks={(profile as any)?.socialLinks ?? null}
         />
 
         <StudentBioEditor initialBio={(profile as any)?.bio ?? null} />
+
+        <StudentSocialLinksEditor
+          unlocked={Boolean(((profile as any)?.ownedShopItems ?? []).includes("feat-social-links"))}
+          initialLinks={(profile as any)?.socialLinks ?? null}
+        />
 
         {/* Preview as stranger + Store button */}
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">

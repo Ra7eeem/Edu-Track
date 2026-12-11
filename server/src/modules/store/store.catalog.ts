@@ -1,4 +1,4 @@
-export type ShopItemKind = "theme" | "animation";
+export type ShopItemKind = "theme" | "animation" | "feature";
 
 export interface ShopCatalogItem {
   id: string;
@@ -76,7 +76,57 @@ export const SHOP_CATALOG: ShopCatalogItem[] = [
     preview: "from-rose-900 via-pink-950 to-slate-950",
   },
 
-  // ── Background & Profile Animations (9) ───────────────────
+  // ── Ramadan & Eid Seasonal Themes ─────────────────────────
+  {
+    id: "theme-ramadan-lanterns",
+    kind: "theme",
+    name: "ليالي رمضان الذهبية 🌙",
+    description: "خلفية رمضانية فاخرة بالزمرد والذهب مع أجواء الفوانيس والهلال",
+    price: 30,
+    preview: "from-[#06241B] via-[#0E3F30] to-[#1A1405]",
+  },
+  {
+    id: "theme-ramadan-royal",
+    kind: "theme",
+    name: "هلال رمضان الملكي ✨",
+    description: "ليلة رمضانية عميقة باللون النيلي والذهبي اللامع",
+    price: 35,
+    preview: "from-[#070B1E] via-[#131C42] to-[#1D1508]",
+  },
+  {
+    id: "theme-eid-joy",
+    kind: "theme",
+    name: "بهجة العيد المبارك 🎉",
+    description: "ألوان احتفالية مشرقة بالفيروزي والذهبي لبهجة العيد",
+    price: 30,
+    preview: "from-emerald-700 via-teal-800 to-amber-900",
+  },
+  {
+    id: "theme-eid-blossom",
+    kind: "theme",
+    name: "فجر العيد الذهبي 🌸",
+    description: "تدرج دافئ مشرق بألوان الفجر والذهب للاحتفال بالعيد",
+    price: 25,
+    preview: "from-rose-800 via-amber-800 to-amber-950",
+  },
+
+  // ── Background & Profile Animations (11) ──────────────────
+  {
+    id: "anim-ramadan-lanterns",
+    kind: "animation",
+    name: "فوانيس رمضان المضيئة 🏮",
+    description: "فوانيس رمضانية متوهجة وهلال ذهبي يتمايل بلطف في الخلفية",
+    price: 30,
+    preview: "ramadan-lanterns",
+  },
+  {
+    id: "anim-eid-fireworks",
+    kind: "animation",
+    name: "ألعاب العيد الاحتفالية 🎆",
+    description: "أضواء ونجوم احتفالية مشرقة تتلألأ احتفالاً بالعيد",
+    price: 35,
+    preview: "eid-fireworks",
+  },
   {
     id: "anim-aurora-drift",
     kind: "animation",
@@ -148,6 +198,16 @@ export const SHOP_CATALOG: ShopCatalogItem[] = [
     description: "لمسات احتفالية متحركة تزين ملفك أمام الجميع",
     price: 35,
     preview: "confetti-aura",
+  },
+
+  // ── Profile Features ──────────────────────────────────────
+  {
+    id: "feat-social-links",
+    kind: "feature",
+    name: "روابط التواصل الاجتماعي 🔗",
+    description: "أضف حساب فيسبوك أو قناة يوتيوب أو إنستجرام ليظهر في ملفك أمام الجميع",
+    price: 25,
+    preview: "social-links",
   },
 ];
 

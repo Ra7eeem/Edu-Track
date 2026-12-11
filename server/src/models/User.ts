@@ -20,6 +20,11 @@ export interface IUser extends Document {
   ownedShopItems: string[];
   activeTheme?: string | null;
   activeAnimation?: string | null;
+  socialLinks?: {
+    facebook?: string | null;
+    youtube?: string | null;
+    instagram?: string | null;
+  };
   createdAt: Date;
   updatedAt: Date;
 }
@@ -95,6 +100,11 @@ const userSchema = new Schema<IUser>(
     activeAnimation: {
       type: String,
       default: null,
+    },
+    socialLinks: {
+      facebook:  { type: String, trim: true, maxlength: 300, default: null },
+      youtube:   { type: String, trim: true, maxlength: 300, default: null },
+      instagram: { type: String, trim: true, maxlength: 300, default: null },
     },
   },
   {
