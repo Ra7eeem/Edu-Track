@@ -2,7 +2,8 @@
 
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { Coins, Palette, Sparkles, Check, ShoppingBag, Loader2, Link2, Facebook, Youtube, Instagram } from "lucide-react"
+import { Coins, Palette, Sparkles, Check, ShoppingBag, Loader2, Link2 } from "lucide-react"
+import { FacebookIcon, YoutubeIcon, InstagramIcon } from "@/features/store/components/social-icons"
 import { clientFetch } from "@/shared/lib/api-client"
 import { Button } from "@/shared/components/ui/button"
 import { cn } from "@/shared/lib/tailwind-cn"
@@ -162,13 +163,13 @@ export function StoreClient({ initialData, studentName }: Props) {
                   <div className="mb-3 flex h-28 flex-col items-center justify-center gap-2 rounded-2xl border border-primary/30 bg-gradient-to-br from-primary/15 via-card to-accent/10 p-3">
                     <div className="flex items-center gap-2">
                       <span className="grid size-9 place-items-center rounded-xl bg-blue-600/20 text-blue-500">
-                        <Facebook className="size-4" />
+                        <FacebookIcon className="size-4" />
                       </span>
                       <span className="grid size-9 place-items-center rounded-xl bg-rose-600/20 text-rose-500">
-                        <Youtube className="size-4" />
+                        <YoutubeIcon className="size-4" />
                       </span>
                       <span className="grid size-9 place-items-center rounded-xl bg-pink-600/20 text-pink-500">
-                        <Instagram className="size-4" />
+                        <InstagramIcon className="size-4" />
                       </span>
                     </div>
                     <span className="text-[11px] font-semibold text-muted-foreground">
@@ -225,7 +226,10 @@ export function StoreClient({ initialData, studentName }: Props) {
                     size="sm"
                     className="w-full gap-1.5 text-xs"
                     disabled={busy}
-                    onClick={() => equipMut.mutate({ itemId: null, kind: item.kind })}
+                    onClick={() =>
+                      item.kind !== "feature" &&
+                      equipMut.mutate({ itemId: null, kind: item.kind })
+                    }
                   >
                     <Check className="size-3.5 text-emerald-600" />
                     مفعّل حالياً (اضغط للإلغاء)
@@ -235,7 +239,10 @@ export function StoreClient({ initialData, studentName }: Props) {
                     size="sm"
                     className="w-full gap-1.5 text-xs"
                     disabled={busy}
-                    onClick={() => equipMut.mutate({ itemId: item.id, kind: item.kind })}
+                    onClick={() =>
+                      item.kind !== "feature" &&
+                      equipMut.mutate({ itemId: item.id, kind: item.kind })
+                    }
                   >
                     تفعيل المظهر ✨
                   </Button>

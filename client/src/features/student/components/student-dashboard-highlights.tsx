@@ -42,14 +42,14 @@ export function StudentDashboardHighlights({
   }, [todayQuestion, classroomId])
 
   return (
-    <>
+    <div className="space-y-6">
       {/* Standalone Daily Question Card (outside horizontal slider) */}
       {classroomId && (
         <button
           type="button"
           onClick={() => setIsModalOpen(true)}
           className={cn(
-            "group flex w-full items-center justify-between gap-4 rounded-3xl border p-4 sm:p-5 text-start shadow-sm transition-all cursor-pointer",
+            "group flex w-full flex-col sm:flex-row sm:items-center sm:justify-between gap-3.5 rounded-3xl border p-4 sm:p-5 text-start shadow-sm transition-all cursor-pointer",
             todayQuestion?.alreadyAnswered
               ? "border-emerald-300/60 bg-gradient-to-br from-emerald-500/10 via-card to-background hover:border-emerald-400"
               : "border-accent/50 bg-gradient-to-br from-accent/15 via-card to-background hover:border-accent hover:shadow-md"
@@ -98,7 +98,7 @@ export function StudentDashboardHighlights({
             </div>
           </div>
 
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-2xl bg-accent px-3.5 py-2 text-xs font-bold text-accent-foreground shadow-xs group-hover:brightness-110 transition-all">
+          <span className="inline-flex w-full sm:w-auto justify-center shrink-0 items-center gap-1 rounded-2xl bg-accent px-3.5 py-2 text-xs font-bold text-accent-foreground shadow-xs group-hover:brightness-110 transition-all">
             {todayQuestion?.alreadyAnswered ? "مراجعة" : "أجب الآن"}
             <ArrowUpRight className="size-3.5" />
           </span>
@@ -118,7 +118,7 @@ export function StudentDashboardHighlights({
       {todayQuestion && !todayQuestion.alreadyAnswered && classroomId && (
         <button
           onClick={() => setIsModalOpen(true)}
-          className="fixed bottom-6 start-6 z-40 flex items-center gap-2.5 rounded-full bg-accent px-4 py-2.5 font-bold text-accent-foreground shadow-xl ring-2 ring-accent/30 hover:brightness-110 active:scale-95 transition-all animate-bounce"
+          className="fixed bottom-20 md:bottom-6 start-4 sm:start-6 z-40 flex items-center gap-2 rounded-full bg-accent px-3.5 py-2 sm:px-4 sm:py-2.5 font-bold text-accent-foreground shadow-xl ring-2 ring-accent/30 hover:brightness-110 active:scale-95 transition-all animate-bounce"
           style={{ animationDuration: "2.5s" }}
           aria-label="سؤال اليوم التنافسي"
         >
@@ -138,6 +138,6 @@ export function StudentDashboardHighlights({
           onClose={() => setIsModalOpen(false)}
         />
       )}
-    </>
+    </div>
   )
 }

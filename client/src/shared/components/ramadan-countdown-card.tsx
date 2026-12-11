@@ -110,11 +110,11 @@ export function RamadanCountdownCard() {
         </div>
 
         {!timeLeft?.isDuringRamadan && (
-          <div className="grid grid-cols-4 gap-2 sm:gap-2.5 shrink-0" dir="ltr">
+          <div className="grid grid-cols-4 gap-1.5 sm:gap-2.5 shrink-0" dir="ltr">
             {units.map((u) => (
               <div
                 key={u.label}
-                className="flex min-w-[54px] flex-col items-center justify-center rounded-2xl border border-[#E3B84F]/30 bg-black/25 px-2.5 py-2 backdrop-blur-xs"
+                className="flex min-w-0 sm:min-w-[54px] flex-col items-center justify-center rounded-2xl border border-[#E3B84F]/30 bg-black/25 px-2 py-2 sm:px-2.5 backdrop-blur-xs"
               >
                 <span className="font-display text-lg sm:text-xl font-extrabold tabular-nums text-[#E3B84F]">
                   {u.value}

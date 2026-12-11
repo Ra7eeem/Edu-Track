@@ -1,6 +1,0 @@
-{
-    "i18n-ally.localesPaths": [
-        "client/src/app/(student)/student/messages",
-        "client/src/app/(teacher)/teacher/messages"
-    ]
-}

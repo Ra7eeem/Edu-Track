@@ -10,7 +10,7 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
         <Sidebar variant="student" />
       </div>
       <div className="flex flex-1 flex-col overflow-hidden">
-        <main className="flex-1 overflow-y-auto pb-16 md:pb-0">{children}</main>
+        <main className="flex-1 overflow-y-auto pb-20 md:pb-0">{children}</main>
       </div>
       <MobileNav variant="student" />
     </div>

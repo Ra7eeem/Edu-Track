@@ -35,18 +35,18 @@ export function TopBar({
   return (
     <header
       className={cn(
-        "flex h-14 shrink-0 items-center justify-between gap-4 border-b border-border bg-card px-4 sm:px-6",
+        "flex h-14 shrink-0 items-center justify-between gap-2 sm:gap-4 border-b border-border bg-card px-3 sm:px-6",
         className
       )}
     >
       {/* Title */}
       <div className="min-w-0">
-        <h1 className="truncate font-display text-lg font-bold text-heading">{title}</h1>
-        {subtitle && <p className="truncate text-xs text-muted-foreground">{subtitle}</p>}
+        <h1 className="truncate font-display text-base sm:text-lg font-bold text-heading">{title}</h1>
+        {subtitle && <p className="truncate text-[11px] sm:text-xs text-muted-foreground">{subtitle}</p>}
       </div>
 
       {/* Actions */}
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
         {/* Online indicator */}
         <span
           className={cn(
