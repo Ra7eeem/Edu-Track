@@ -18,6 +18,24 @@ export function useMarkAllRead() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: () => clientFetch<void>("/api/notifications/read-all", { method: "POST" } as never),
-    onSuccess:  () => qc.invalidateQueries({ queryKey: ["notifications"] }),
+    onMutate: async () => {
+      await qc.cancelQueries({ queryKey: ["notifications"] })
+      qc.setQueryData(["notifications"], (old: unknown) => {
+        if (!old) return old
+        if (Array.isArray(old)) {
+          return (old as ApiNotification[]).map((n) => ({ ...n, isRead: true }))
+        }
+        if (typeof old === "object" && old !== null && "data" in old) {
+          const obj = old as PaginatedResponse<ApiNotification> & { unreadCount?: number }
+          return {
+            ...obj,
+            unreadCount: 0,
+            data: (obj.data ?? []).map((n) => ({ ...n, isRead: true })),
+          }
+        }
+        return old
+      })
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["notifications"] }),
   })
 }

@@ -198,27 +198,27 @@ export function RankingClient({ groupId, initialRanking, currentMonth, currentYe
           <>
             {/* Podium */}
             {top3.length >= 2 && (
-              <div className="mb-6 grid grid-cols-3 items-end gap-2 rounded-3xl border border-amber-300/60 bg-gradient-to-b from-amber-50/90 via-card to-card p-4 shadow-sm dark:border-amber-500/30 dark:from-amber-950/35 dark:via-card dark:to-card">
+              <div className="mb-6 grid grid-cols-3 items-end gap-2 rounded-3xl border border-accent/40 bg-card bg-gradient-to-b from-accent/10 via-card to-card p-4 shadow-sm">
                 {[top3[1], top3[0], top3[2]].map((entry, i) => {
                   if (!entry) return <div key={i} />
                   const pos = i===0?2:i===1?1:3
                   const heights = ["h-20","h-28","h-16"]
                   const podColor = pos===1
-                    ? "bg-gradient-to-t from-amber-500 to-amber-300 dark:from-amber-600 dark:to-amber-400"
+                    ? "bg-gradient-to-t from-amber-500 to-amber-300"
                     : pos===2
-                    ? "bg-gradient-to-t from-slate-300 to-slate-200 dark:from-slate-600 dark:to-slate-500"
-                    : "bg-gradient-to-t from-amber-700/75 to-amber-600/60 dark:from-amber-800 dark:to-amber-700"
+                    ? "bg-gradient-to-t from-slate-400 to-slate-200 dark:from-slate-600 dark:to-slate-500"
+                    : "bg-gradient-to-t from-amber-700/80 to-amber-600/60"
                   const sid = resolveId(entry.student)
                   return (
                     <div key={sid} className={cn("flex flex-col items-center gap-1", i===1 && "-mt-3")}>
                       <span className="text-xl">{medals[pos-1]}</span>
-                      <span className="grid size-10 place-items-center rounded-2xl border border-primary/25 bg-primary/15 text-sm font-bold text-primary shadow-sm dark:border-amber-400/35 dark:bg-amber-500/15 dark:text-amber-300">
+                      <span className="grid size-10 place-items-center rounded-2xl border border-accent/40 bg-accent/15 text-sm font-bold text-accent shadow-sm">
                         {entry.student.name[0]}
                       </span>
                       <p className="text-center text-xs font-bold leading-tight text-foreground">
                         {entry.student.name.split(" ")[0]}
                       </p>
-                      <p className="text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+                      <p className="text-[11px] font-semibold text-accent">
                         {entry.score} نقطة
                       </p>
                       <div className={cn("w-full rounded-t-xl shadow-inner", heights[i], podColor)} />
@@ -238,7 +238,7 @@ export function RankingClient({ groupId, initialRanking, currentMonth, currentYe
                     className={cn(
                       "flex items-center gap-3 rounded-2xl border px-4 py-3 shadow-sm",
                       entry.rank <= 3
-                        ? "border-amber-300/60 bg-amber-50/70 dark:border-amber-500/35 dark:bg-amber-500/10"
+                        ? "border-accent/45 bg-card bg-gradient-to-r from-accent/10 via-card to-card"
                         : "border-border/60 bg-card"
                     )}
                   >
@@ -248,31 +248,31 @@ export function RankingClient({ groupId, initialRanking, currentMonth, currentYe
                         : <span className="text-xs font-bold text-muted-foreground">#{entry.rank}</span>
                       }
                     </span>
-                    <span className="grid size-8 place-items-center rounded-xl bg-primary/15 text-xs font-bold text-primary dark:bg-primary/25 dark:text-amber-300 shrink-0">
+                    <span className="grid size-8 place-items-center rounded-xl bg-primary/15 text-xs font-bold text-primary shrink-0">
                       {entry.student.name[0]}
                     </span>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5">
                         <Link
                           href={`/profile/${sid}`}
-                          className="truncate text-sm font-semibold text-foreground hover:text-primary hover:underline"
+                          className="truncate text-sm font-semibold text-foreground hover:text-accent hover:underline"
                         >
                           {entry.student.name}
                         </Link>
                         {(entry.currentStreak ?? 0) >= 2 && (
                           <span
                             title={`سلسلة حضور متتالي: ${entry.currentStreak} حصص`}
-                            className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-600 dark:text-amber-300"
+                            className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-accent/15 px-1.5 py-0.5 text-[10px] font-bold text-accent"
                           >
                             🔥 {entry.currentStreak}
                           </span>
                         )}
                       </div>
                       <div className="mt-0.5 flex items-center gap-2 text-[11px] text-muted-foreground">
-                        <span className="text-emerald-600 dark:text-emerald-400">{entry.presentCount} حضور</span>
-                        {entry.lateCount > 0 && <span className="text-amber-600 dark:text-amber-400">{entry.lateCount} متأخر</span>}
-                        {entry.absentCount > 0 && <span className="text-rose-600 dark:text-rose-400">{entry.absentCount} غياب</span>}
-                        {entry.bonusPoints > 0 && <span className="text-primary dark:text-amber-300">+{entry.bonusPoints} مكافأة</span>}
+                        <span className="text-emerald-500 font-medium">{entry.presentCount} حضور</span>
+                        {entry.lateCount > 0 && <span className="text-amber-500 font-medium">{entry.lateCount} متأخر</span>}
+                        {entry.absentCount > 0 && <span className="text-rose-500 font-medium">{entry.absentCount} غياب</span>}
+                        {entry.bonusPoints > 0 && <span className="text-accent font-medium">+{entry.bonusPoints} مكافأة</span>}
                       </div>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">

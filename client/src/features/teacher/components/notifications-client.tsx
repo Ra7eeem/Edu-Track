@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Badge } from "@/shared/components/ui/badge"
 import { useNotifications, useMarkAllRead } from "@/features/groups/hooks/use-notifications"
 import { ApiNotification, NotificationType, PaginatedResponse } from "@/shared/types/api"
@@ -48,6 +48,14 @@ export function NotificationsClient({ initialData }: Props) {
   const markAll = useMarkAllRead()
   const notifs = Array.isArray(data) ? data : (data?.data ?? [])
   const unread = notifs.filter((n) => !n.isRead).length
+  const autoMarkedRef = useRef(false)
+
+  useEffect(() => {
+    if (unread > 0 && !markAll.isPending && !autoMarkedRef.current) {
+      autoMarkedRef.current = true
+      markAll.mutate()
+    }
+  }, [unread, markAll])
 
   const [filter, setFilter] = useState<FilterCategory>("ALL")
 
