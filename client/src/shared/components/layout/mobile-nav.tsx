@@ -53,7 +53,7 @@ export function MobileNav({ variant }: { variant: SidebarVariant }) {
   const items = itemsMap[variant]
 
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-around border-t border-border bg-card pb-safe md:hidden">
+    <nav className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-between overflow-x-auto border-t border-border bg-card/95 px-1 backdrop-blur-md scrollbar-none pb-safe md:hidden">
       {items.map((item) => {
         const active = pathname === item.href || pathname.startsWith(item.href + "/")
         return (
@@ -61,11 +61,11 @@ export function MobileNav({ variant }: { variant: SidebarVariant }) {
             key={item.href}
             href={item.href}
             className={cn(
-              "flex flex-1 flex-col items-center gap-1 py-3 text-xs font-medium transition-colors",
-              active ? "text-primary" : "text-muted-foreground"
+              "flex min-w-[62px] flex-1 shrink-0 flex-col items-center gap-1 px-1.5 py-2.5 text-[10px] font-medium whitespace-nowrap transition-colors",
+              active ? "text-primary font-bold" : "text-muted-foreground"
             )}
           >
-            <item.icon className={cn("size-5", active && "text-primary")} />
+            <item.icon className={cn("size-4.5", active && "text-primary")} />
             <span>{item.label}</span>
           </Link>
         )

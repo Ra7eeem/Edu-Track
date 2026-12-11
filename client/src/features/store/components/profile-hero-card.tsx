@@ -3,7 +3,7 @@
 import { cn } from "@/shared/lib/tailwind-cn"
 import { THEME_STYLES, ANIMATION_NAMES } from "@/features/store/store-styles"
 import { ProfileBackgroundEffects } from "@/features/store/components/profile-background-shell"
-import { Facebook, Youtube, Instagram } from "lucide-react"
+import { FacebookIcon, YoutubeIcon, InstagramIcon } from "@/features/store/components/social-icons"
 
 export interface ProfileSocialLinks {
   facebook?:  string | null
@@ -151,7 +151,7 @@ export function ProfileHeroCard({
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 rounded-full border border-blue-400/40 bg-blue-600/20 px-3 py-1.5 text-xs font-bold text-blue-200 transition-transform hover:scale-105"
               >
-                <Facebook className="size-3.5" />
+                <FacebookIcon className="size-3.5" />
                 فيسبوك
               </a>
             )}
@@ -162,7 +162,7 @@ export function ProfileHeroCard({
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 rounded-full border border-rose-400/40 bg-rose-600/20 px-3 py-1.5 text-xs font-bold text-rose-200 transition-transform hover:scale-105"
               >
-                <Youtube className="size-3.5" />
+                <YoutubeIcon className="size-3.5" />
                 يوتيوب
               </a>
             )}
@@ -173,7 +173,7 @@ export function ProfileHeroCard({
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 rounded-full border border-pink-400/40 bg-pink-600/20 px-3 py-1.5 text-xs font-bold text-pink-200 transition-transform hover:scale-105"
               >
-                <Instagram className="size-3.5" />
+                <InstagramIcon className="size-3.5" />
                 إنستجرام
               </a>
             )}

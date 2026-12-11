@@ -3,7 +3,8 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
-import { Facebook, Youtube, Instagram, Lock, Link2, Check, Loader2, Pencil, X } from "lucide-react"
+import { Lock, Link2, Check, Loader2, Pencil, X } from "lucide-react"
+import { FacebookIcon, YoutubeIcon, InstagramIcon } from "@/features/store/components/social-icons"
 import { clientFetch } from "@/shared/lib/api-client"
 import { Button } from "@/shared/components/ui/button"
 import type { ProfileSocialLinks } from "@/features/store/components/profile-hero-card"
@@ -91,7 +92,7 @@ export function StudentSocialLinksEditor({ unlocked, initialLinks }: Props) {
       {editing ? (
         <div className="mt-3 space-y-2.5">
           <label className="flex items-center gap-2 rounded-xl border border-input bg-background px-3 py-2">
-            <Facebook className="size-4 shrink-0 text-blue-500" />
+            <FacebookIcon className="size-4 shrink-0 text-blue-500" />
             <input
               type="url"
               dir="ltr"
@@ -102,7 +103,7 @@ export function StudentSocialLinksEditor({ unlocked, initialLinks }: Props) {
             />
           </label>
           <label className="flex items-center gap-2 rounded-xl border border-input bg-background px-3 py-2">
-            <Youtube className="size-4 shrink-0 text-rose-500" />
+            <YoutubeIcon className="size-4 shrink-0 text-rose-500" />
             <input
               type="url"
               dir="ltr"
@@ -113,7 +114,7 @@ export function StudentSocialLinksEditor({ unlocked, initialLinks }: Props) {
             />
           </label>
           <label className="flex items-center gap-2 rounded-xl border border-input bg-background px-3 py-2">
-            <Instagram className="size-4 shrink-0 text-pink-500" />
+            <InstagramIcon className="size-4 shrink-0 text-pink-500" />
             <input
               type="url"
               dir="ltr"

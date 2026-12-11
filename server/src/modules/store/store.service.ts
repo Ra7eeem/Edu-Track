@@ -125,7 +125,7 @@ export async function getPublicStudentProfile(targetUserId: string) {
 
   const [user, scores, team, membership] = await Promise.all([
     User.findById(targetUserId)
-      .select("name avatarUrl grade bio role activeTheme activeAnimation ownedShopItems spentCoins socialLinks")
+      .select("name avatarUrl grade bio role activeTheme activeAnimation ownedShopItems spentCoins socialLinks createdAt")
       .lean(),
     StudentScore.find({ student: targetUserId })
       .populate("group", "name")
@@ -141,6 +141,8 @@ export async function getPublicStudentProfile(targetUserId: string) {
   if (!user) throw ApiError.notFound("المستخدم غير موجود");
 
   const totalScore = scores.reduce((sum, s) => sum + (s.score ?? 0), 0);
+  const presentCount = scores.reduce((sum, s) => sum + (s.presentCount ?? 0), 0);
+  const absentCount = scores.reduce((sum, s) => sum + (s.absentCount ?? 0), 0);
   const balance = Math.max(0, totalScore - ((user as any).spentCoins ?? 0));
   const currentStreak = scores.reduce((max, s) => Math.max(max, (s as any).currentStreak ?? 0), 0);
   const longestStreak = scores.reduce((max, s) => Math.max(max, (s as any).longestStreak ?? 0), 0);
@@ -173,8 +175,11 @@ export async function getPublicStudentProfile(targetUserId: string) {
       socialLinks: ((user as any).ownedShopItems ?? []).includes("feat-social-links")
         ? ((user as any).socialLinks ?? null)
         : null,
+      createdAt: (user as any).createdAt ?? null,
     },
     totalScore,
+    presentCount,
+    absentCount,
     balance,
     rank,
     groupName,
@@ -182,5 +187,6 @@ export async function getPublicStudentProfile(targetUserId: string) {
     currentStreak,
     longestStreak,
     groupsCount: scores.length,
+    ownedCount: ((user as any).ownedShopItems ?? []).length,
   };
 }

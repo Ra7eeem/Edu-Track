@@ -48,12 +48,12 @@ export default async function StudentDashboard() {
         profileHref="/student/profile"
       />
 
-      <div className="mx-auto w-full max-w-2xl space-y-5 p-4 sm:p-6">
+      <div className="mx-auto w-full max-w-2xl space-y-7 p-4 sm:p-6">
         {/* Ramadan Event Countdown */}
         <RamadanCountdownCard />
 
         {/* Store Balance & Quick Magazine Shortcuts */}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Link
             href="/student/store"
             className="flex items-center justify-between gap-3 rounded-3xl border border-amber-300/50 bg-gradient-to-br from-amber-500/15 via-card to-background p-4 shadow-sm transition-all hover:border-amber-400 hover:shadow-md"
@@ -98,17 +98,17 @@ export default async function StudentDashboard() {
 
         {/* Pending Exams Alert */}
         {pendingExams.length > 0 && (
-          <section className="space-y-2.5">
+          <section className="space-y-3">
             <div className="flex items-center justify-between px-1">
               <h2 className="flex items-center gap-1.5 font-display text-sm font-bold text-rose-600 dark:text-rose-400">
                 <ClipboardCheck className="size-4" />
                 امتحانات متاحة الآن ({pendingExams.length})
               </h2>
-              <Link href="/student/assignments" className="text-xs text-primary hover:underline">
+              <Link href="/student/exams" className="text-xs text-primary hover:underline">
                 كل الامتحانات
               </Link>
             </div>
-            <div className="space-y-2">
+            <div className="space-y-3">
               {pendingExams.map((exam) => (
                 <Link
                   key={exam._id}
@@ -146,7 +146,7 @@ export default async function StudentDashboard() {
 
         {/* New Unwatched Lessons (automatically disappears once watched) */}
         {unwatchedLessons.length > 0 && (
-          <section className="space-y-2.5">
+          <section className="space-y-3">
             <div className="flex items-center justify-between px-1">
               <h2 className="flex items-center gap-1.5 font-display text-sm font-bold text-primary">
                 <PlayCircle className="size-4" />
@@ -156,7 +156,7 @@ export default async function StudentDashboard() {
                 سلاسل الدروس
               </Link>
             </div>
-            <div className="space-y-2">
+            <div className="space-y-3">
               {unwatchedLessons.map((lesson) => (
                 <Link
                   key={lesson._id}
@@ -199,7 +199,7 @@ export default async function StudentDashboard() {
 
         {/* Group banner — emerald & gold brand */}
         {firstGroup && (
-          <div className="relative overflow-hidden rounded border border-border bg-primary text-primary-foreground p-5 shadow-sm">
+          <div className="relative overflow-hidden rounded-3xl border border-border bg-primary text-primary-foreground p-5 sm:p-6 shadow-sm">
             <div className="absolute top-0 end-0 size-36 opacity-25 pointer-events-none">
               <LandingStarPattern />
             </div>
@@ -216,20 +216,20 @@ export default async function StudentDashboard() {
         )}
 
         {/* Stats */}
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-4">
           {[
-            { label: "حضور هذا الشهر", value: rankData?.presentCount ?? "—", icon: CalendarCheck, color: "text-primary", bg: "bg-primary/10", href: "/student/group" },
-            { label: "أيام الغياب",    value: rankData?.absentCount  ?? "—", icon: XCircle,       color: "text-destructive", bg: "bg-destructive/10", href: "/student/group" },
+            { label: "حضور هذا الشهر", value: rankData?.presentCount ?? "—", icon: CalendarCheck, color: "text-primary", bg: "bg-primary/10", href: "/student/profile" },
+            { label: "أيام الغياب",    value: rankData?.absentCount  ?? "—", icon: XCircle,       color: "text-destructive", bg: "bg-destructive/10", href: "/student/profile" },
             { label: "نقاطي",          value: rankData?.score        ?? "—", icon: Trophy,        color: "text-accent",   bg: "bg-accent/10", href: "/student/ranking" },
             { label: "ترتيبي",         value: rankData ? `#${rankData.rank}` : "—", icon: Trophy, color: "text-primary",   bg: "bg-primary/10", href: "/student/ranking" },
           ].map((s) => {
             const CardContent = (
-              <div className="rounded border border-border bg-card p-4 shadow-sm transition-all hover:border-accent h-full">
-                <div className={`mb-2 inline-grid size-8 place-items-center rounded ${s.bg} ${s.color}`}>
+              <div className="rounded-2xl border border-border bg-card p-4 sm:p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:border-accent hover:shadow-md h-full">
+                <div className={`mb-2.5 inline-grid size-9 place-items-center rounded-xl ${s.bg} ${s.color}`}>
                   <s.icon className="size-4" />
                 </div>
                 <p className={`font-display text-2xl font-bold ${s.color}`}>{s.value}</p>
-                <p className="mt-0.5 text-xs text-muted-foreground">{s.label}</p>
+                <p className="mt-1 text-xs text-muted-foreground">{s.label}</p>
               </div>
             );
             return s.href ? (

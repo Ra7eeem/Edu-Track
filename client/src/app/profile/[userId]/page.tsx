@@ -1,11 +1,12 @@
 import Link from "next/link"
 import { redirect } from "next/navigation"
-import { ArrowRight, Trophy, Coins, Users } from "lucide-react"
+import { ArrowRight, Award, CalendarCheck, Coins, Crown, Flame, Shield, Sparkles, Trophy, Users } from "lucide-react"
 import { getSessionData } from "@/shared/lib/session"
 import { BASE_API_URL, HEADERS } from "@/shared/constant/api.constant"
 import { getNextAuthToken } from "@/shared/lib/utils/auth.utils"
 import { ProfileHeroCard } from "@/features/store/components/profile-hero-card"
 import { ProfileBackgroundShell } from "@/features/store/components/profile-background-shell"
+import { CopyProfileLinkButton } from "@/features/store/components/copy-profile-link-button"
 import { Grade, GRADE_LABELS, type ApiResponse } from "@/shared/types/api"
 
 interface PublicProfileResponse {
@@ -21,8 +22,11 @@ interface PublicProfileResponse {
       youtube?:   string | null
       instagram?: string | null
     } | null
+    createdAt?:       string | null
   }
   totalScore:    number
+  presentCount:  number
+  absentCount:   number
   balance:       number
   rank:          number | null
   groupName:     string | null
@@ -30,6 +34,15 @@ interface PublicProfileResponse {
   currentStreak: number
   longestStreak: number
   groupsCount:   number
+  ownedCount:    number
+}
+
+function resolveLevel(score: number) {
+  if (score >= 200) return { level: 5, title: "أسطورة معراج 👑", nextAt: null, min: 200 }
+  if (score >= 100) return { level: 4, title: "بطل المجموعة 🏆", nextAt: 200, min: 100 }
+  if (score >= 50)  return { level: 3, title: "منافس متألق 🔥", nextAt: 100, min: 50 }
+  if (score >= 20)  return { level: 2, title: "طالب نشيط ✨",   nextAt: 50,  min: 20 }
+  return { level: 1, title: "مبتدئ واعد 🌱", nextAt: 20, min: 0 }
 }
 
 async function fetchPublicProfile(userId: string): Promise<PublicProfileResponse | null> {
@@ -60,21 +73,53 @@ export default async function PublicStudentProfilePage({
 
   const data = await fetchPublicProfile(userId)
 
+  const levelInfo = data ? resolveLevel(data.totalScore) : null
+  const levelProgress = levelInfo?.nextAt
+    ? Math.min(100, Math.round(((data!.totalScore - levelInfo.min) / (levelInfo.nextAt - levelInfo.min)) * 100))
+    : 100
+
+  const totalSessions = data ? data.presentCount + data.absentCount : 0
+  const attendancePct = totalSessions > 0 && data ? Math.round((data.presentCount / totalSessions) * 100) : 0
+
+  const badges = data
+    ? [
+        data.rank && data.rank <= 3
+          ? { icon: "🥇", label: "من الثلاثة الأوائل", tone: "border-amber-400/50 bg-amber-500/15 text-amber-300" }
+          : null,
+        data.longestStreak >= 7
+          ? { icon: "🔥", label: "أسطورة المواظبة (+7)", tone: "border-orange-400/50 bg-orange-500/15 text-orange-300" }
+          : data.longestStreak >= 3
+            ? { icon: "🔥", label: "سلسلة حضور متصلة", tone: "border-amber-400/40 bg-amber-500/10 text-amber-300" }
+            : null,
+        data.teamName
+          ? { icon: "🛡️", label: `عضو فريق ${data.teamName}`, tone: "border-emerald-400/45 bg-emerald-500/15 text-emerald-300" }
+          : null,
+        data.presentCount >= 5
+          ? { icon: "📚", label: "مثابر في الحضور", tone: "border-sky-400/45 bg-sky-500/15 text-sky-300" }
+          : null,
+        data.student.activeTheme || data.student.activeAnimation
+          ? { icon: "✨", label: "مظهر خاص من المتجر", tone: "border-purple-400/45 bg-purple-500/15 text-purple-300" }
+          : null,
+      ].filter((b): b is { icon: string; label: string; tone: string } => Boolean(b))
+    : []
+
   return (
     <ProfileBackgroundShell
       activeTheme={data?.student.activeTheme ?? null}
       activeAnimation={data?.student.activeAnimation ?? null}
       className="min-h-screen px-4 py-6 sm:px-6"
     >
-      <main className="mx-auto max-w-lg space-y-5">
-        <div className="flex items-center justify-between">
+      <main className="mx-auto max-w-2xl space-y-5">
+        <div className="flex items-center justify-between gap-2">
           <Link
-            href={session.role === "TEACHER" ? "/teacher/dashboard" : "/student/ranking"}
-            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3.5 py-1.5 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+            href={session.role === "TEACHER" ? "/teacher/dashboard" : "/student/group"}
+            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card/90 px-3.5 py-1.5 text-xs font-medium text-muted-foreground backdrop-blur-xs hover:bg-muted hover:text-foreground"
           >
             <ArrowRight className="size-3.5" />
             رجوع
           </Link>
+
+          <CopyProfileLinkButton />
         </div>
 
         {!data ? (
@@ -94,56 +139,153 @@ export default async function PublicStudentProfilePage({
                   .join(" • ") || "طالب في المنصة"
               }
               bio={data.student.bio ?? null}
+              badgeText={levelInfo?.title ?? null}
               activeTheme={data.student.activeTheme}
               activeAnimation={data.student.activeAnimation}
               socialLinks={data.student.socialLinks ?? null}
             />
 
-            <div className="grid grid-cols-3 gap-3">
-              <div className="rounded-2xl border border-primary/30 bg-card p-4 text-center shadow-sm">
-                <Trophy className="mx-auto size-5 text-primary" />
-                <p className="mt-1 font-display text-xl font-bold text-primary">
-                  {data.rank ? `#${data.rank}` : "—"}
-                </p>
-                <p className="text-[11px] text-muted-foreground">الترتيب</p>
+            {/* Asymmetric Bento Showcase (Rank & Level + Streak Progress) */}
+            <div className="grid gap-4 sm:grid-cols-[1.25fr_1fr]">
+              {/* Level & Rank Panel */}
+              <div className="flex flex-col justify-between rounded-3xl border border-border/60 bg-card/90 p-5 shadow-sm backdrop-blur-xs">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-primary/15 px-2.5 py-0.5 text-[11px] font-bold text-primary">
+                      <Crown className="size-3" />
+                      المستوى {levelInfo?.level}
+                    </span>
+                    <h2 className="mt-1.5 font-display text-lg font-bold text-foreground">
+                      {levelInfo?.title}
+                    </h2>
+                    {data.groupName && (
+                      <p className="mt-0.5 text-xs text-muted-foreground">
+                        {data.groupName}
+                        {data.teamName ? ` • فريق ${data.teamName}` : ""}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="flex flex-col items-center rounded-2xl border border-amber-400/40 bg-amber-500/10 px-3.5 py-2">
+                    <span className="text-[10px] font-semibold text-muted-foreground">الترتيب</span>
+                    <span className="font-display text-2xl font-extrabold text-amber-500">
+                      {data.rank ? `#${data.rank}` : "—"}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Progress bar to next level */}
+                <div className="mt-4 space-y-1.5">
+                  <div className="flex items-center justify-between text-[11px]">
+                    <span className="text-muted-foreground">
+                      {levelInfo?.nextAt
+                        ? `التقدم للمستوى ${levelInfo.level + 1}`
+                        : "وصلت لأعلى مستوى!"}
+                    </span>
+                    <span className="font-bold text-primary tabular-nums">
+                      {data.totalScore}
+                      {levelInfo?.nextAt ? ` / ${levelInfo.nextAt} نقطة` : " نقطة"}
+                    </span>
+                  </div>
+                  <div className="h-2.5 w-full overflow-hidden rounded-full bg-muted">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-primary to-amber-400 transition-all duration-500"
+                      style={{ width: `${levelProgress}%` }}
+                    />
+                  </div>
+                </div>
               </div>
-              <div className="rounded-2xl border border-amber-300/50 bg-card p-4 text-center shadow-sm">
-                <Coins className="mx-auto size-5 text-amber-600 dark:text-amber-400" />
-                <p className="mt-1 font-display text-xl font-bold text-amber-600 dark:text-amber-400">
-                  {data.balance}
-                </p>
-                <p className="text-[11px] text-muted-foreground">الرصيد</p>
-              </div>
-              <div className="rounded-2xl border border-border/60 bg-card p-4 text-center shadow-sm">
-                <Users className="mx-auto size-5 text-emerald-600 dark:text-emerald-400" />
-                <p className="mt-1 truncate font-display text-sm font-bold text-foreground">
-                  {data.teamName || "بدون فريق"}
-                </p>
-                <p className="mt-0.5 text-[11px] text-muted-foreground">الفريق</p>
+
+              {/* Streak & Attendance Meter */}
+              <div className="flex flex-col justify-between rounded-3xl border border-border/60 bg-card/90 p-5 shadow-sm backdrop-blur-xs">
+                <div className="flex items-center justify-between">
+                  <span className="flex items-center gap-1.5 text-xs font-bold text-foreground">
+                    <Flame className="size-4 text-amber-500" />
+                    الالتزام والحضور
+                  </span>
+                  <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-bold text-emerald-500">
+                    {attendancePct}% التزام
+                  </span>
+                </div>
+
+                <div className="my-3 space-y-2.5">
+                  <div className="flex items-center justify-between rounded-2xl bg-muted/50 px-3 py-2">
+                    <span className="text-xs text-muted-foreground">السلسلة الحالية</span>
+                    <span className="font-display text-base font-extrabold text-amber-500">
+                      🔥 {data.currentStreak}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between rounded-2xl bg-muted/50 px-3 py-2">
+                    <span className="text-xs text-muted-foreground">أطول سلسلة تاريخية</span>
+                    <span className="font-display text-base font-extrabold text-primary">
+                      🏆 {data.longestStreak}
+                    </span>
+                  </div>
+                </div>
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-3">
-              <div className="rounded-2xl border border-border/60 bg-card p-4 text-center shadow-sm">
-                <Trophy className="mx-auto size-5 text-primary" />
-                <p className="mt-1 font-display text-xl font-bold text-primary">{data.totalScore}</p>
-                <p className="text-[11px] text-muted-foreground">إجمالي النقاط</p>
+            {/* Single Horizontal Summary Strip (Replaces repetitive square boxes) */}
+            <div className="flex flex-wrap items-center justify-around gap-4 rounded-3xl border border-border/60 bg-card/90 px-4 py-3.5 shadow-sm backdrop-blur-xs">
+              <div className="flex items-center gap-2">
+                <Trophy className="size-4 text-primary" />
+                <div>
+                  <p className="text-[10px] text-muted-foreground">إجمالي النقاط</p>
+                  <p className="font-display text-sm font-bold text-foreground">{data.totalScore} نقطة</p>
+                </div>
               </div>
-              <div className="rounded-2xl border border-amber-300/50 bg-card p-4 text-center shadow-sm">
-                <p className="text-lg">🔥</p>
-                <p className="mt-0.5 font-display text-xl font-bold text-amber-600 dark:text-amber-400">
-                  {data.currentStreak}
-                </p>
-                <p className="text-[11px] text-muted-foreground">السلسلة الحالية</p>
+
+              <div className="h-7 w-px bg-border/60 hidden sm:block" />
+
+              <div className="flex items-center gap-2">
+                <Coins className="size-4 text-amber-500" />
+                <div>
+                  <p className="text-[10px] text-muted-foreground">رصيد المتجر</p>
+                  <p className="font-display text-sm font-bold text-amber-500">{data.balance} نقطة</p>
+                </div>
               </div>
-              <div className="rounded-2xl border border-primary/30 bg-card p-4 text-center shadow-sm">
-                <p className="text-lg">🏆</p>
-                <p className="mt-0.5 font-display text-xl font-bold text-primary">
-                  {data.longestStreak}
-                </p>
-                <p className="text-[11px] text-muted-foreground">أطول سلسلة</p>
+
+              <div className="h-7 w-px bg-border/60 hidden sm:block" />
+
+              <div className="flex items-center gap-2">
+                <CalendarCheck className="size-4 text-emerald-500" />
+                <div>
+                  <p className="text-[10px] text-muted-foreground">أيام الحضور</p>
+                  <p className="font-display text-sm font-bold text-foreground">{data.presentCount} حصة</p>
+                </div>
+              </div>
+
+              <div className="h-7 w-px bg-border/60 hidden sm:block" />
+
+              <div className="flex items-center gap-2">
+                <Users className="size-4 text-sky-500" />
+                <div>
+                  <p className="text-[10px] text-muted-foreground">الفريق</p>
+                  <p className="font-display text-sm font-bold text-foreground">{data.teamName || "بدون فريق"}</p>
+                </div>
               </div>
             </div>
+
+            {/* Achievements / Badges Ribbon */}
+            {badges.length > 0 && (
+              <div className="rounded-3xl border border-border/60 bg-card/90 p-5 shadow-sm backdrop-blur-xs">
+                <h3 className="mb-3 flex items-center gap-1.5 text-xs font-bold text-foreground">
+                  <Award className="size-4 text-amber-500" />
+                  الأوسمة والإنجازات ({badges.length})
+                </h3>
+                <div className="flex flex-wrap gap-2">
+                  {badges.map((b) => (
+                    <span
+                      key={b.label}
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold ${b.tone}`}
+                    >
+                      <span>{b.icon}</span>
+                      {b.label}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
           </>
         )}
       </main>

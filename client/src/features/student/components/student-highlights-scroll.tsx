@@ -102,7 +102,7 @@ export function StudentHighlightsScroll({
       </div>
 
       {/* Horizontal Carousel with Scroll Snap */}
-      <div className="flex gap-3 overflow-x-auto pb-2 pt-1 snap-x snap-mandatory scrollbar-none">
+      <div className="flex gap-4 overflow-x-auto pb-2 pt-1 snap-x snap-mandatory scrollbar-none">
         {/* 1, 2, 3: Podium Cards */}
         {PODIUM_CONFIG.map((cfg, idx) => {
           const student = top3[idx]
